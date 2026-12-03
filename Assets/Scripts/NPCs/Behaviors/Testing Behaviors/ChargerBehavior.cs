@@ -18,7 +18,7 @@ public class ChargerBehavior : NPCBaseBehavior
     {
         try
         {
-            StartCoroutine(ConvertActionTo<Move>(currentAction).TimedCharge<GameObject>(0.5f, target, 1.0f, 2.0f));
+            StartCoroutine(ConvertActionTo<Move>(currentAction).ChargeTo<GameObject>(target));
         }
         catch (TypeAccessException e)
         {

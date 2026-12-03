@@ -18,10 +18,10 @@ public class ChargerMiniBossBehavior : NPCBaseBehavior
     {
         base.Start();
         state = ChargerMiniBossState.Spawn;
-        moveSettings.Add(new MoveSettings(1.0f, 10.0f, 1.0f, 0.0f, false, true, EaseType.FunctionDefault));
-        moveSettings.Add(new MoveSettings(1.0f, 25.0f, 2.0f, 0.0f, true, false, EaseType.FunctionDefault));
-        moveSettings.Add(new MoveSettings(1.0f, 10.0f, 1.0f, 1.0f, false, false, EaseType.FunctionDefault));
-        moveSettings.Add(new MoveSettings(1.0f, 20.0f, 0.25f, 0.0f, false, false, EaseType.FunctionDefault));
+        moveSettings.Add(new MoveSettings(0.0f, 10.0f, 0.75f, 0.0f, false, true, EaseType.FunctionDefault)); // Default/Charge Settings
+        moveSettings.Add(new MoveSettings(0.0f, 25.0f, 1.0f, 0.0f, true, false, EaseType.FunctionDefault)); // Jump Settings
+        moveSettings.Add(new MoveSettings(0.0f, 10.0f, 1.0f, 1.0f)); // First Boost Settings
+        moveSettings.Add(new MoveSettings(0.0f, 20.0f, 0.5f, 0.0f)); // Second Boost Settings
         actions.Add(new Move(this.gameObject.transform, OverwriteActionCooldown, moveSettings[0]));
         arenaMarkers = new Vector2[3];
         arenaMarkers[0] = new Vector2(-7.75f, -2.2f);
@@ -72,37 +72,25 @@ public class ChargerMiniBossBehavior : NPCBaseBehavior
 
     private void AliveAct()
     {
-        if (animator != null)
-        {
-            animator.SetBool("IsWalking", false);
-            animator.SetBool("IsBoosting", false);
-        }
+        currentAction.SetActionDuration(99.0f);
         if (currentPhaseEvent == 0)
         {
-            currentAction.SetDelayTime(1.0f);
-            currentAction.SetActionDuration(2.0f);
             animator.SetTrigger("StartWalk");
         }
         if (currentPhaseEvent == 1)
         {
-            currentAction.SetDelayTime(1.0f);
             animator.SetTrigger("StartWalk");
         }
         if (currentPhaseEvent == 2)
         {
-            currentAction.SetActionDuration(1.0f);
-            animator.SetTrigger("StartJump");
             JumpUp();
         }
         if (currentPhaseEvent == 3)
         {
-            currentAction.SetDelayTime(0.5f);
-            currentAction.SetActionDuration(1.0f);
             animator.SetTrigger("StartBoost");
         }
         if (currentPhaseEvent == 4)
         {
-            currentAction.SetDelayTime(1.0f);
             animator.SetTrigger("StartBoost");
         }
         if (currentHealth <= 0)
@@ -119,11 +107,11 @@ public class ChargerMiniBossBehavior : NPCBaseBehavior
 
     public void PickCrouchAction()
     {
-        if (currentPhaseEvent == 1 || currentPhaseEvent == 2)
+        if (currentPhaseEvent == 0 || currentPhaseEvent == 1)
         {
             Charge();
         }
-        else
+        else if (currentPhaseEvent == 3 || currentPhaseEvent == 4)
         {
             Boost();
         }
@@ -140,7 +128,7 @@ public class ChargerMiniBossBehavior : NPCBaseBehavior
         {
             currentTarget = arenaMarkers[1];
         }
-        currentCoroutine = ConvertActionTo<Move>(currentAction).UntimedCharge<Vector2>(currentTarget, new System.Tuple<Animator, string>(animator, "IsWalking"));
+        currentCoroutine = ConvertActionTo<Move>(currentAction).ChargeTo<Vector2>(currentTarget, new System.Tuple<Animator, string>(animator, "IsWalking"));
         TurnTowards(currentTarget);
         StartCoroutine(currentCoroutine);
     }
@@ -149,16 +137,16 @@ public class ChargerMiniBossBehavior : NPCBaseBehavior
     {
         if (currentPhaseEvent == 3)
         {
-            
+            currentAction.SetDelayTime(1.0f);
             if (player != null)
             {
-                currentCoroutine = ConvertActionTo<Move>(currentAction).UntimedCharge<GameObject>(player, moveSettings[2], new System.Tuple<Animator, string>(animator, "IsBoosting"));
+                currentCoroutine = ConvertActionTo<Move>(currentAction).ChargeTo<GameObject>(player, moveSettings[2], new System.Tuple<Animator, string>(animator, "IsBoosting"));
                 TurnTowards(player.transform.position);
             }
             else
             {
                 currentTarget = arenaMarkers[2];
-                currentCoroutine = ConvertActionTo<Move>(currentAction).UntimedCharge<Vector2>(currentTarget, moveSettings[2], new System.Tuple<Animator, string>(animator, "IsBoosting"));
+                currentCoroutine = ConvertActionTo<Move>(currentAction).ChargeTo<Vector2>(currentTarget, moveSettings[2], new System.Tuple<Animator, string>(animator, "IsBoosting"));
                 TurnTowards(currentTarget);
             }
         }
@@ -172,7 +160,7 @@ public class ChargerMiniBossBehavior : NPCBaseBehavior
             {
                 currentTarget = arenaMarkers[0];
             }
-            currentCoroutine = ConvertActionTo<Move>(currentAction).UntimedCharge<Vector2>(currentTarget, moveSettings[3], new System.Tuple<Animator, string>(animator, "IsBoosting"));
+            currentCoroutine = ConvertActionTo<Move>(currentAction).ChargeTo<Vector2>(currentTarget, moveSettings[3], new System.Tuple<Animator, string>(animator, "IsBoosting"));
             TurnTowards(currentTarget);
         }
         StartCoroutine(currentCoroutine);
@@ -180,9 +168,10 @@ public class ChargerMiniBossBehavior : NPCBaseBehavior
 
     private void JumpUp()
     {
-        currentAction.SetDelayTime(1.0f);
+        currentAction.SetDelayTime(0.5f);
+        animator.SetTrigger("StartJump");
         currentTarget = new Vector2(this.transform.position.x, 2);
-        currentCoroutine = ConvertActionTo<Move>(currentAction).UntimedCharge<Vector2>(currentTarget, moveSettings[1]);
+        currentCoroutine = ConvertActionTo<Move>(currentAction).ChargeTo<Vector2>(currentTarget, moveSettings[1]);
         TurnTowards(currentTarget);
         StartCoroutine(currentCoroutine);
     }

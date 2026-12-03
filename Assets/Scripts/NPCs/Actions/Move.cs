@@ -1,6 +1,5 @@
 using System;
 using System.Collections;
-using Unity.VisualScripting;
 using UnityEngine;
 
 public enum EaseType {
@@ -16,28 +15,22 @@ public class Move : NPCBaseAction
 {
     #region Setup and Construction
 
-    MoveSettings settings;
+    MoveSettings defaultSettings;
 
     public string CurrentSettings
     {
         get
         {
-            string output = $"Move Time: {settings.MoveTime}\n" +
-                            $"Speed: {settings.Speed}\n" +
-                            $"Wait Time: {settings.WaitTime}\n" +
-                            $"Overshoot Distance: {settings.OvershootDistance}\n" +
-                            $"Locking (X,Y): {settings.Locking}" +
-                            $"Ease Type: {settings.EaseType}";
-            return output;
+            return CurrentSettings.ToString();
         }
     }
 
-    public Move(Transform _parent, Action<float> _incrementAndDelayFunction, float _actionDuration = 1.0f) : base(_parent, _incrementAndDelayFunction, _actionDuration) { settings = new MoveSettings(1.0f, 1.0f, 1.0f); }
-    public Move(Transform _parent, Action<float> _incrementAndDelayFunction, MoveSettings _settings, float _actionDuration = 1.0f) : base(_parent, _incrementAndDelayFunction, _actionDuration) { settings = _settings; }
+    public Move(Transform _parent, Action<float> _incrementAndDelayFunction, float _actionDuration = 1.0f) : base(_parent, _incrementAndDelayFunction, _actionDuration) { defaultSettings = new MoveSettings(1.0f, 1.0f, 1.0f); }
+    public Move(Transform _parent, Action<float> _incrementAndDelayFunction, MoveSettings _settings, float _actionDuration = 1.0f) : base(_parent, _incrementAndDelayFunction, _actionDuration) { defaultSettings = _settings; }
 
     public void SetSettings(MoveSettings _settings)
     {
-        settings = _settings;
+        defaultSettings = _settings;
     }
 
     #endregion
@@ -84,97 +77,75 @@ public class Move : NPCBaseAction
     /// Verifies that _destination is an expected type to get a location from
     /// </summary>
     /// <typeparam name="T">The type of destination to check</typeparam>
-    /// <param name="_destination">The destination to check</param>
-    /// <param name="_overshootDistance">How far past the destination to offset by</param>
+    /// <param name="_location">The destination to check</param>
     /// <returns>A point in 2D space</returns>
-    private Vector2 GetDestination<T>(T _destination, float _overshootDistance = 0.0f, bool lockX = false, bool lockY = false)
+    private Vector2 GetDestination<T>(T _location, MoveSettings _settings)
     {
-        Vector2 destination = parent.position;
+        Vector2 endDestination = parent.position;
+        Vector2 convertedLocation = parent.position;
         if (typeof(GameObject).IsAssignableFrom(typeof(T)))
         {
-            GameObject _target = (GameObject)Convert.ChangeType(_destination, typeof(T));
-            destination = _target.transform.position;
+            GameObject _target = (GameObject)Convert.ChangeType(_location, typeof(T));
+            convertedLocation = _target.transform.position;
         }
         else if (typeof(Transform).IsAssignableFrom(typeof(T)))
         {
-            Transform _target = (Transform)Convert.ChangeType(_destination, typeof(T));
-            destination = _target.position;
+            Transform _target = (Transform)Convert.ChangeType(_location, typeof(T));
+            convertedLocation = _target.position;
         }
         else if (typeof(Vector2).IsAssignableFrom(typeof(T)))
         {
-            destination = (Vector2)Convert.ChangeType(_destination, typeof(T));
+            convertedLocation = (Vector2)Convert.ChangeType(_location, typeof(T));
         }
         else if (typeof(Vector3).IsAssignableFrom(typeof(T))) 
         {
-            destination = (Vector2)((Vector3)Convert.ChangeType(_destination, typeof(T)));
+            convertedLocation = (Vector2)((Vector3)Convert.ChangeType(_location, typeof(T)));
         }
+        endDestination = convertedLocation;
 
-        if (lockX)
+        if (_settings.lockX)
         {
-            destination.x = parent.position.x;
+            endDestination.x = parent.position.x;
         }
-        if (lockY)
+        if (_settings.lockY)
         {
-            destination.y = parent.position.y;
+            endDestination.y = parent.position.y;
         }
-        if (destination != (Vector2)parent.position)
+        if (endDestination != (Vector2)parent.position)
         {
-            destination += AngleMath.GetOvershoot((Vector2)parent.position, destination, _overshootDistance);
+            endDestination += AngleMath.GetOvershoot(convertedLocation, endDestination, _settings.overshootDistance);
         }
-        return destination;
+        return endDestination;
+    }
+
+    /// <summary>
+    /// Triggers a given animation variable
+    /// </summary>
+    /// <param name="animator">The animator being used</param>
+    /// <param name="variableName">The name of the variable to trigger</param>
+    /// <param name="value">The value to use, trigger variables won't be called on false</param>
+    private void TriggerAnimationVariable(Tuple<Animator, string> _params, bool value = true)
+    {
+        // Check if animation variable is a Bool or Trigger
+        if (_params?.Item1 != null && _params?.Item2 != null)
+        {
+            if (_params.Item2.Substring(0, 2) == "Is")
+            {
+                _params.Item1.SetBool(_params.Item2, value);
+            }
+            else
+            {
+                if (value)
+                {
+                    _params.Item1.SetTrigger(_params.Item2);
+                }
+            }
+        }
     }
 
     #endregion
 
-    #region No Delay Linear Movement
-
-    /// <summary>
-    /// Moves the NPC to a destination with a certain speed. Uses saved settings
-    /// </summary>
-    /// <typeparam name="T">The type used for the destination</typeparam>
-    /// <param name="_location">The place to move to</param>
-    /// <returns>An IEnumerator to run in StartCoroutine()</returns>
-    public IEnumerator UntimedMove<T>(T _location)
-    {
-        return UntimedMove<T>(_location, settings.Speed, settings.OvershootDistance, settings.LockingX, settings.LockingY, settings.EaseType);
-    }
-
-    /// <summary>
-    /// Moves the NPC to a destination with a certain speed
-    /// </summary>
-    /// <typeparam name="T">The type used for the destination</typeparam>
-    /// <param name="_location">The place to move to</param>
-    /// <param name="_settings">The settings to use</param>
-    /// <returns>An IEnumerator to run in StartCoroutine()</returns>
-    public IEnumerator UntimedMove<T>(T _location, MoveSettings _settings)
-    {
-        return UntimedMove<T>(_location, _settings.Speed, _settings.OvershootDistance, _settings.LockingX, _settings.LockingY, _settings.EaseType);
-    }
-
-    /// <summary>
-    /// Moves the NPC to a destination with a certain speed
-    /// </summary>
-    /// <typeparam name="T">The type used for the destination</typeparam>
-    /// <param name="_location">The place to move to</param>
-    /// <param name="_speed">The speed at which the NPC moves to _location</param>
-    /// <param name="_overshootDistance">How far the NPC will move past the target</param>
-    /// <param name="lockX">If true, the x-coordinate will be the same as the parent</param>
-    /// <param name="lockY">If true, the y-coordinate will be the same as the parent</param>
-    /// <param name="_easeType">The type of easing to use while moving. Default is no easing</param>
-    /// <returns>An IEnumerator to run in StartCoroutine()</returns>
-    public IEnumerator UntimedMove<T>(T _location, float _speed, float _overshootDistance = 0.0f, bool lockX = false, bool lockY = false, EaseType _easeType = EaseType.FunctionDefault)
-    {
-        if (_speed == 0)
-        {
-            parent.position = GetDestination<T>(_location, _overshootDistance, lockX, lockY);
-            delayFunction(delayTime);
-        }
-        else
-        {
-            yield return TimedMove(_location, ((Vector3)GetDestination<T>(_location, _overshootDistance, lockX, lockY) - parent.position).magnitude / Mathf.Abs(_speed), 0.0f, lockX, lockY, _easeType);
-        }
-        yield return null;    
-    }
+    #region MoveTo() - (Linear Movement)
 
     /// <summary>
     /// Moves the NPC to a destination over time. Uses saved settings
@@ -182,9 +153,9 @@ public class Move : NPCBaseAction
     /// <typeparam name="T">The type used for the destination</typeparam>
     /// <param name="_location">The place to move to</param>
     /// <returns>An IEnumerator to run in StartCoroutine()</returns>
-    public IEnumerator TimedMove<T>(T _location)
+    public IEnumerator MoveTo<T>(T _location, Tuple<Animator, string> _animations = null)
     {
-        return TimedMove<T>(_location, settings.MoveTime, settings.OvershootDistance, settings.LockingX, settings.LockingY, settings.EaseType);
+        return MoveTo<T>(_location, defaultSettings, _animations);
     }
 
     /// <summary>
@@ -194,125 +165,52 @@ public class Move : NPCBaseAction
     /// <param name="_location">The place to move to</param>
     /// <param name="_settings">The settings to use</param>
     /// <returns>An IEnumerator to run in StartCoroutine()</returns>
-    public IEnumerator TimedMove<T>(T _location, MoveSettings _settings) 
+    public IEnumerator MoveTo<T>(T _location, MoveSettings _settings, Tuple<Animator, string> _animations = null) 
     {
-        return TimedMove<T>(_location, _settings.MoveTime, _settings.OvershootDistance, _settings.LockingX, _settings.LockingY, _settings.EaseType);
-    }
-
-    /// <summary>
-    /// Moves the NPC to a destination over time
-    /// </summary>
-    /// <typeparam name="T">The type used for the destination</typeparam>
-    /// <param name="_location">The place to move to</param>
-    /// <param name="_moveTime">The time it takes to move to _destination</param>
-    /// <param name="_overshootDistance">How far the NPC will move past the target</param>
-    /// <param name="lockX">If true, the x-coordinate will be the same as the parent</param>
-    /// <param name="lockY">If true, the y-coordinate will be the same as the parent</param>
-    /// <param name="_easeType">The type of easing to use while moving. Default is no easing</param>
-    /// <returns>An IEnumerator to run in StartCoroutine()</returns>
-    public IEnumerator TimedMove<T>(T _location, float _moveTime, float _overshootDistance = 0.0f, bool lockX = false, bool lockY = false, EaseType _easeType = EaseType.FunctionDefault)
-    {
+        //Setup
         Vector2 startPos = parent.position;
         float elapsedTime = 0;
-        
-        if (_moveTime > actionDuration)
+        float moveTime = _settings.moveTime;
+
+        if (_settings.speed != 0)
         {
-            SetActionDuration(_moveTime);
+            moveTime = ((Vector3)GetDestination<T>(_location, _settings) - parent.position).magnitude / Mathf.Abs(_settings.speed);
         }
 
-        while (elapsedTime < _moveTime)
+        SetActionDuration(moveTime);
+
+        //Start Animations
+        TriggerAnimationVariable(_animations, true);
+        
+        // Main Coroutine Loop
+        while (elapsedTime < moveTime)
         {
-            float t = (elapsedTime / _moveTime);
-            t = AddEase(t, EaseType.None, _easeType);
-            
-            parent.position = Vector2.Lerp(startPos, GetDestination<T>(_location, _overshootDistance, lockX, lockY), t);
+            //Updates the current time and adds an easing effect
+            float t = (elapsedTime / moveTime);
+            t = AddEase(t, EaseType.None, _settings.easeType);
+
+            //Updates location and time
+            parent.position = Vector2.Lerp(startPos, GetDestination<T>(_location, _settings), t);
             elapsedTime += Time.deltaTime;
 
             yield return null;
         }
-        parent.position = GetDestination<T>(_location, _overshootDistance, lockX, lockY);
+
+        // Makes sure that the end destination is reached
+        parent.position = GetDestination<T>(_location, _settings);
+        
+        //Adds a pause to the end of an action
         delayFunction(delayTime);
+
+        //Stops animations if they are boolean types
+        TriggerAnimationVariable(_animations, false);
+
+        yield return null;
     }
 
     #endregion
 
-    #region Delayed Linear Movement
-
-    /// <summary>
-    /// Moves the NPC to a destination with a certain speed after _waitTime seconds. Uses saved settings
-    /// </summary>
-    /// <typeparam name="T">The type used for the destination</typeparam>
-    /// <param name="_location">The place to move to</param>
-    /// <returns>An IEnumerator to run in StartCoroutine()</returns>
-    public IEnumerator UntimedCharge<T>(T _location, Tuple<UnityEngine.Animator, string> _animations = null)
-    {
-        return UntimedCharge<T>(settings.WaitTime, _location,  settings.Speed, settings.OvershootDistance, settings.LockingX, settings.LockingY, settings.EaseType, _animations);
-    }
-
-    /// <summary>
-    /// Moves the NPC to a destination with a certain speed after _waitTime seconds
-    /// </summary>
-    /// <typeparam name="T">The type used for the destination</typeparam>
-    /// <param name="_location">The place to move to</param>
-    /// <param name="_settings">The settings to use</param>
-    /// <returns>An IEnumerator to run in StartCoroutine()</returns>
-    public IEnumerator UntimedCharge<T>(T _location, MoveSettings _settings, Tuple<UnityEngine.Animator, string> _animations = null)
-    {
-        return UntimedCharge<T>(settings.WaitTime, _location, _settings.Speed, _settings.OvershootDistance, _settings.LockingX, _settings.LockingY, _settings.EaseType, _animations);
-    }
-
-    /// <summary>
-    /// Moves the NPC to a destination with a certain speed after _waitTime seconds
-    /// </summary>
-    /// <param name="_waitTime">The amount of time to wait before moving</param>
-    /// <param name="_location">The target to move to</param> 
-    /// <param name="_speed">The speed at which the NPC moves to _location</param>
-    /// <param name="_overshootDistance">How far the NPC will charge past the target</param>
-    /// <param name="lockX">If true, the x-coordinate will be the same as the parent</param>
-    /// <param name="lockY">If true, the y-coordinate will be the same as the parent</param> 
-    /// <param name="_easeType">The type of easing to use while moving. Default is Ease Out</param>
-    /// <returns>An IEnumerator to run in StartCoroutine()</returns>
-    public IEnumerator UntimedCharge<T>(float _waitTime, T _location, float _speed, float _overshootDistance = 0.0f, bool lockX = false, bool lockY = false, EaseType _easeType = EaseType.FunctionDefault, Tuple<UnityEngine.Animator, string> _animations = null)
-    {
-        float w = Mathf.Max(_waitTime, 0);
-        SetActionDuration(w + 0.1f);
-
-        if (_waitTime > 0)
-        {
-            yield return new WaitForSeconds(_waitTime);
-            if (_animations?.Item1 != null)
-            {
-                if (_animations.Item2.Substring(0,2) == "Is")
-                {
-                    _animations.Item1.SetBool(_animations.Item2, true);
-                }
-                else
-                {
-                    _animations.Item1.SetTrigger(_animations.Item2);
-                }   
-            }
-        }
-
-        Vector2 destination = GetDestination<T>(_location, _overshootDistance, lockX, lockY);
-
-        if (_speed != 0)
-        {
-            float time = ((Vector3)destination - parent.position).magnitude / Mathf.Abs(_speed);
-            SetActionDuration(w + time);
-            parent.gameObject.GetComponent<NPCBaseBehavior>().OverwriteActionCooldown(time);
-            EaseType ease = EaseType.EaseOut;
-            if (_easeType != EaseType.FunctionDefault)
-            {
-                ease = _easeType;
-            }
-            yield return TimedMove(destination, time, 0.0f, false, false, ease);
-        }
-        else
-        {
-            parent.position = destination;
-            delayFunction(delayTime);
-        }
-    }
+    #region ChargeTo() - (Delayed Linear Movement)
 
     /// <summary>
     /// Moves the NPC to a destination over time after _waitTime seconds. Uses saved settings
@@ -320,9 +218,9 @@ public class Move : NPCBaseAction
     /// <typeparam name="T">The type used for the destination</typeparam>
     /// <param name="_location">The place to move to</param>
     /// <returns>An IEnumerator to run in StartCoroutine()</returns>
-    public IEnumerator TimedCharge<T>(T _location)
+    public IEnumerator ChargeTo<T>(T _location, Tuple<Animator, string> _animations = null)
     {
-        return TimedCharge<T>(settings.WaitTime, _location, settings.MoveTime, settings.OvershootDistance, settings.LockingX, settings.LockingY, settings.EaseType);
+        return ChargeTo<T>(_location, defaultSettings, _animations);
     }
 
     /// <summary>
@@ -332,58 +230,37 @@ public class Move : NPCBaseAction
     /// <param name="_location">The place to move to</param>
     /// <param name="_settings">The settings to use</param>
     /// <returns>An IEnumerator to run in StartCoroutine()</returns>
-    public IEnumerator TimedCharge<T>(T _location, MoveSettings _settings)
+    public IEnumerator ChargeTo<T>(T _location, MoveSettings _settings, Tuple<Animator, string> _animations = null)
     {
-        return TimedCharge<T>(settings.WaitTime, _location, _settings.MoveTime, _settings.OvershootDistance, _settings.LockingX, _settings.LockingY, _settings.EaseType);
-    }
-
-    /// <summary>
-    /// Moves the NPC to a destination over time after _waitTime seconds
-    /// </summary>
-    /// <typeparam name="T">The type used for the destination</typeparam>
-    /// <param name="_waitTime">The amount of time to wait before charging</param>
-    /// <param name="_location">The target to charge to/into</param> 
-    /// <param name="_chargeTime">The time it takes to move to _location</param>
-    /// <param name="_overshootDistance">How far the NPC will charge past the target</param> 
-    /// <param name="lockX">If true, the x-coordinate will be the same as the parent</param>
-    /// <param name="lockY">If true, the y-coordinate will be the same as the parent</param>
-    /// <param name="_easeType">The type of easing to use while moving. Default is Ease Out</param>
-    /// <returns>An IEnumerator to run in StartCoroutine()</returns>
-    public IEnumerator TimedCharge<T>(float _waitTime, T _location, float _chargeTime, float _overshootDistance = 0.0f, bool lockX = false, bool lockY = false, EaseType _easeType = EaseType.FunctionDefault)
-    {
-        float w = Mathf.Max(_waitTime, 0);
-        float c = Mathf.Max(_chargeTime, 0);
-        if (w + c > actionDuration)
+        float waitTime = Mathf.Max(_settings.waitTime, 0);
+        float chargeTime = Mathf.Max(_settings.moveTime, 0);
+        if (_settings.speed != 0)
         {
-            SetActionDuration(w + c);
+            chargeTime = ((Vector3)GetDestination<T>(_location, _settings) - parent.position).magnitude / Mathf.Abs(_settings.speed);
         }
 
-        if (_waitTime > 0)
+        SetActionDuration(Math.Max(waitTime + chargeTime + 0.1f, 0.0f));
+
+        if (waitTime > 0)
         {
-            yield return new WaitForSeconds(_waitTime);
+            yield return new WaitForSeconds(waitTime);
         }
 
-        Vector2 destination = GetDestination<T>(_location, _overshootDistance, lockX, lockY);
-
-        if (_chargeTime > 0)
+        if (chargeTime > 0)
         {
-            EaseType ease = EaseType.EaseOut;
-            if (_easeType != EaseType.FunctionDefault)
-            {
-                ease = _easeType;
-            }
-            yield return TimedMove(destination, _chargeTime, 0.0f, false, false, ease);
+            yield return MoveTo<Vector2>(GetDestination<T>(_location, _settings), _settings, _animations);
         }
         else
         {
-            parent.position = destination;
+            parent.position = GetDestination<T>(_location, _settings);
             delayFunction(delayTime);
+            yield return null;
         }
     }
 
     #endregion
 
-    #region Non-Linear Movement
+    #region JumpTo() - (Non-Linear Movement)
 
     /// <summary>
     /// Moves to the destination in an arc over time. Uses saved settings
@@ -391,9 +268,9 @@ public class Move : NPCBaseAction
     /// <typeparam name="T">The type used for the destination</typeparam>
     /// <param name="_location">The place to move to</param>
     /// <returns>An IEnumerator to run in StartCoroutine()</returns>
-    public IEnumerator JumpTo<T>(T _location)
+    public IEnumerator JumpTo<T>(T _location, Tuple<Animator, string> _animations = null)
     {
-        return JumpTo<T>(_location, settings.MoveTime, settings.EaseType);
+        return JumpTo<T>(_location, defaultSettings, _animations);
     }
 
     /// <summary>
@@ -403,22 +280,10 @@ public class Move : NPCBaseAction
     /// <param name="_location">The place to move to</param>
     /// <param name="_settings">The settings to use</param>
     /// <returns>An IEnumerator to run in StartCoroutine()</returns>
-    public IEnumerator JumpTo<T>(T _location, MoveSettings _settings)
+    public IEnumerator JumpTo<T>(T _location, MoveSettings _settings, Tuple<Animator, string> _animations = null)
     {
-        return JumpTo<T>(_location, _settings.MoveTime, _settings.EaseType);
-    }
-
-    /// <summary>
-    /// Moves to the destination in an arc over time
-    /// </summary>
-    /// <typeparam name="T">The type used for the destination</typeparam>
-    /// <param name="_location">The place to move to</param>
-    /// <param name="_moveTime">The time it takes to move to _location</param>
-    /// /// <param name="_easeType">The type of easing to use while moving. Default is SmootherStep(up)/SmoothStep(down)</param>
-    /// <returns>An IEnumerator to run in StartCoroutine()</returns>
-    public IEnumerator JumpTo<T>(T _location, float _moveTime, EaseType _easeType = EaseType.FunctionDefault) {
         Vector2 start = parent.transform.position;
-        Vector2 target = GetDestination<T>(_location);
+        Vector2 target = GetDestination<T>(_location, _settings);
         float xDist = target.x - start.x;
         if (Mathf.Abs(xDist) <= 0.05f)
         {
@@ -436,25 +301,21 @@ public class Move : NPCBaseAction
             float c = start.y - ((start.x * (start.x * (start.y - target.y) - (target.x * ((3.0f * start.y) + target.y - (4.0f * midY))))) / (xDist * xDist));
 
             float elapsedTime = 0;
-            if (_moveTime <= 0)
-            {
-                _moveTime = actionDuration;
-            }
-            if (_moveTime > actionDuration)
-            {
-                SetActionDuration(_moveTime);
-            }
 
-            while (elapsedTime < _moveTime)
+            SetActionDuration(Math.Max(_settings.moveTime, 0));
+
+            TriggerAnimationVariable(_animations, true);
+
+            while (elapsedTime < _settings.moveTime)
             {
-                float t = (elapsedTime / _moveTime);
+                float t = (elapsedTime / _settings.moveTime);
                 if (start.y <= target.y)
                 {
-                    t = AddEase(t, EaseType.SmootherStep, _easeType);
+                    t = AddEase(t, EaseType.SmootherStep, _settings.easeType);
                 }
                 else if (start.y > target.y)
                 {
-                    t = AddEase(t, EaseType.SmoothStep, _easeType);
+                    t = AddEase(t, EaseType.SmoothStep, _settings.easeType);
                 }
                 float x = (t * (target.x - start.x)) + start.x;
 
@@ -462,11 +323,12 @@ public class Move : NPCBaseAction
                 float y = (a * (x * x)) + (b * x) + c;
                 parent.position = new Vector2(x, y);
                 elapsedTime += Time.deltaTime;
-
                 yield return null;
             }
             parent.position = target;
             delayFunction(delayTime);
+            TriggerAnimationVariable(_animations, false);
+            yield return null;
         }
     }
 
@@ -476,21 +338,9 @@ public class Move : NPCBaseAction
     /// <typeparam name="T">The type used for the destination</typeparam>
     /// <param name="_location">The place to move towards</param>
     /// <returns>An IEnumerator to run in StartCoroutine()</returns>
-    public IEnumerator JumpToSafe<T>(T _location)
+    public IEnumerator JumpToSafe<T>(T _location, Tuple<Animator, string> _animations = null)
     {
-        return JumpToSafe<T>(_location, settings.MoveTime, settings.EaseType);
-    }
-
-    /// <summary>
-    /// Moves in an arc toward the location. The end position will be the first location it will land on the ground. Otherwise, it will land at _location
-    /// </summary>
-    /// <typeparam name="T">The type used for the destination</typeparam>
-    /// <param name="_location">The place to move towards</param>
-    /// <param name="_settings">The settings to use</param>
-    /// <returns>An IEnumerator to run in StartCoroutine()</returns>
-    public IEnumerator JumpToSafe<T>(T _location, MoveSettings _settings)
-    {
-        return JumpToSafe<T>(_location, _settings.MoveTime, _settings.EaseType);
+        return JumpToSafe<T>(_location, defaultSettings, _animations);
     }
 
     //I might make an even safer version that check all positions from start but that will take more work so I won't do that right now
@@ -500,13 +350,12 @@ public class Move : NPCBaseAction
     /// </summary>
     /// <typeparam name="T">The type used for the destination</typeparam>
     /// <param name="_location">The place to move towards</param>
-    /// <param name="_moveTime">The time it takes to move to the end location</param>
-    /// <param name="_easeType">The type of easing to use while moving. Default is SmootherStep(up)/SmoothStep(down)</param>
+    /// <param name="_settings">The settings to use</param>
     /// <returns>An IEnumerator to run in StartCoroutine()</returns>
-    public IEnumerator JumpToSafe<T>(T _location, float _moveTime, EaseType _easeType = EaseType.FunctionDefault)
+    public IEnumerator JumpToSafe<T>(T _location, MoveSettings _settings, Tuple<Animator, string> _animations = null)
     {
         Vector2 start = parent.transform.position;
-        Vector2 target = GetDestination<T>(_location);
+        Vector2 target = GetDestination<T>(_location, _settings);
         float xDist = target.x - start.x;
         if (Mathf.Abs(xDist) <= 0.05f)
         {
@@ -550,25 +399,20 @@ public class Move : NPCBaseAction
             float endX = target.x;
 
             float elapsedTime = 0;
-            if (_moveTime <= 0)
-            {
-                _moveTime = actionDuration;
-            }
-            if (_moveTime > actionDuration)
-            {
-                SetActionDuration(_moveTime);
-            }
+            SetActionDuration(Math.Max(_settings.moveTime, 0));
 
-            while (elapsedTime < _moveTime)
+            TriggerAnimationVariable(_animations, true);
+
+            while (elapsedTime < _settings.moveTime)
             {
-                float t = (elapsedTime / _moveTime);
+                float t = (elapsedTime / _settings.moveTime);
                 if (start.y <= target.y)
                 {
-                    t = AddEase(t, EaseType.SmootherStep, _easeType);
+                    t = AddEase(t, EaseType.SmootherStep, _settings.easeType);
                 }
                 else if (start.y > target.y)
                 {
-                    t = AddEase(t, EaseType.SmoothStep, _easeType);
+                    t = AddEase(t, EaseType.SmoothStep, _settings.easeType);
                 }
                 float x = (t * (target.x - start.x)) + start.x;
 
@@ -581,6 +425,8 @@ public class Move : NPCBaseAction
             }
             parent.position = target;
             delayFunction(delayTime);
+            TriggerAnimationVariable(_animations, false);
+            yield return null;
         }
     }
 

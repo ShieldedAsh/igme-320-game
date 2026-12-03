@@ -307,7 +307,7 @@ public class SteamRexBehavior : NPCBaseBehavior
         try
         {
             //there either should be something to tell it to trigger after the charge or have a charging animation to use
-            StartCoroutine(ConvertActionTo<Move>(currentAction).TimedCharge<Vector2>(0.75f, currentLocationTarget, currentAction.Duration));
+            StartCoroutine(ConvertActionTo<Move>(currentAction).ChargeTo<Vector2>(currentLocationTarget));
             animator.SetTrigger("StartWalk");
             animator.SetBool("IsWalking", true);
         }
@@ -410,7 +410,7 @@ public class SteamRexBehavior : NPCBaseBehavior
         try
         {
             //there either should be something to tell it to trigger after the charge or have a charging animation to use
-            StartCoroutine(ConvertActionTo<Move>(currentAction).TimedCharge<Vector2>(0.65f, currentLocationTarget, currentAction.Duration));
+            StartCoroutine(ConvertActionTo<Move>(currentAction).ChargeTo<Vector2>(currentLocationTarget));
             animator.SetTrigger("StartWalk");
             animator.SetBool("IsWalking", true);
         }
@@ -519,7 +519,7 @@ public class SteamRexBehavior : NPCBaseBehavior
         try
         {
             //there either should be something to tell it to trigger after the charge or have a charging animation to use
-            StartCoroutine(ConvertActionTo<Move>(currentAction).TimedCharge<Vector2>(0.5f, currentLocationTarget, currentAction.Duration));
+            StartCoroutine(ConvertActionTo<Move>(currentAction).ChargeTo<Vector2>(currentLocationTarget));
             animator.SetTrigger("StartWalk");
             animator.SetBool("IsWalking", true);
         }
