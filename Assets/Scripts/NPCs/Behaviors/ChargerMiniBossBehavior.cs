@@ -18,10 +18,10 @@ public class ChargerMiniBossBehavior : NPCBaseBehavior
     {
         base.Start();
         state = ChargerMiniBossState.Spawn;
-        moveSettings.Add(new MoveSettings(0.0f, 10.0f, 0.75f, 0.0f, false, true, EaseType.FunctionDefault)); // Default/Charge Settings
-        moveSettings.Add(new MoveSettings(0.0f, 25.0f, 1.0f, 0.0f, true, false, EaseType.FunctionDefault)); // Jump Settings
-        moveSettings.Add(new MoveSettings(0.0f, 10.0f, 1.0f, 1.0f)); // First Boost Settings
-        moveSettings.Add(new MoveSettings(0.0f, 20.0f, 0.5f, 0.0f)); // Second Boost Settings
+        moveSettings.Add(new MoveSettings(0.0f, 8.5f, 0.75f, 0.0f, false, true, EaseType.EaseOut)); // Default/Charge Settings
+        moveSettings.Add(new MoveSettings(0.0f, 25.0f, 1.0f, 0.0f, true, false, EaseType.EaseOut)); // Jump Settings
+        moveSettings.Add(new MoveSettings(0.0f, 8.5f, 1.0f, 1.0f, false, false, EaseType.EaseOut)); // First Boost Settings
+        moveSettings.Add(new MoveSettings(0.0f, 20.0f, 0.5f, 0.0f, false, false, EaseType.EaseOut)); // Second Boost Settings
         actions.Add(new Move(this.gameObject.transform, OverwriteActionCooldown, moveSettings[0]));
         arenaMarkers = new Vector2[3];
         arenaMarkers[0] = new Vector2(-7.75f, -2.2f);
