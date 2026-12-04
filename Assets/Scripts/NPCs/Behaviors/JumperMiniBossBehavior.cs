@@ -16,7 +16,7 @@ public class JumperMiniBossBehavior : NPCBaseBehavior
     {
         base.Start();
         state = JumperMiniBossState.Spawn;
-        moveSettings.Add(new MoveSettings(1.0f, 0.0f, 0.0f));
+        moveSettings.Add(new MoveSettings(1.5f, 0.0f, 0.0f));
         moveSettings.Add(new MoveSettings(0.25f, 0.0f, 0.0f, 0.0f, false, false, EaseType.None));
         actions.Add(new Move(this.transform, OverwriteActionCooldown, moveSettings[0]));
         projectileSettings.Add(new ProjectileSettings(1.0f, 10.0f, 3.0f));
@@ -68,23 +68,17 @@ public class JumperMiniBossBehavior : NPCBaseBehavior
 
     private void AliveAct()
     {
-        if (animator != null)
-        {
-            animator.SetBool("IsJumping", false);
-            animator.SetBool("IsSlamming", false);
-        }
         if (currentPhaseEvent == 0)
         {
             if (animator != null)
             {
-                animator.SetBool("IsJumping", true);
                 animator.SetTrigger("StartJump");
             }
             currentAction = actions[0];
-            currentAction.SetDelayTime(1.0f);
+            currentAction.SetDelayTime(2.0f);
             if (player != null)
             {
-                currentCoroutine = ConvertActionTo<Move>(currentAction).JumpTo<GameObject>(player);
+                currentCoroutine = ConvertActionTo<Move>(currentAction).JumpTo<Vector2>(new Vector2(player.transform.position.x, this.transform.position.y), new System.Tuple<Animator, string>(animator, "IsJumping"), (2.75f - this.transform.position.y));
                 TurnTowards(player.transform.position);
             }
             else
@@ -100,11 +94,10 @@ public class JumperMiniBossBehavior : NPCBaseBehavior
         {
             if (animator != null)
             {
-                animator.SetBool("IsJumping", true);
                 animator.SetTrigger("StartJump");
             }
             currentAction.SetDelayTime(0.25f);
-            currentCoroutine = ConvertActionTo<Move>(currentAction).JumpTo<Vector2>(arenaMarkers[0]);
+            currentCoroutine = ConvertActionTo<Move>(currentAction).JumpTo<Vector2>(arenaMarkers[0], new System.Tuple<Animator, string>(animator, "IsJumping"));
             TurnTowards(arenaMarkers[0]);
             StartCoroutine(currentCoroutine);
         }
@@ -112,17 +105,16 @@ public class JumperMiniBossBehavior : NPCBaseBehavior
         {
             if (animator != null)
             {
-                animator.SetBool("IsSlamming", true);
                 animator.SetTrigger("StartSlam");
             }
             currentAction.SetDelayTime(0.0f);
-            currentCoroutine = ConvertActionTo<Move>(currentAction).MoveTo<Vector2>(arenaMarkers[1], moveSettings[1]);
+            currentCoroutine = ConvertActionTo<Move>(currentAction).MoveTo<Vector2>(arenaMarkers[1], moveSettings[1], new System.Tuple<Animator, string>(animator, "IsSlamming"));
             StartCoroutine(currentCoroutine);
         }
         if (currentPhaseEvent == 3)
         {
             currentAction = actions[1];
-            currentAction.SetDelayTime(1.0f);
+            currentAction.SetDelayTime(2.0f);
             ConvertActionTo<FireProjectiles>(currentAction).EmitCircle(0, 2);
         }
         if (currentHealth <= 0)

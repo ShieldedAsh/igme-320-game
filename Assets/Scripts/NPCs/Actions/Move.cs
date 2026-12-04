@@ -269,9 +269,9 @@ public class Move : NPCBaseAction
     /// <typeparam name="T">The type used for the destination</typeparam>
     /// <param name="_location">The place to move to</param>
     /// <returns>An IEnumerator to run in StartCoroutine()</returns>
-    public IEnumerator JumpTo<T>(T _location, Tuple<Animator, string> _animations = null)
+    public IEnumerator JumpTo<T>(T _location, Tuple<Animator, string> _animations = null, float _height = 1)
     {
-        return JumpTo<T>(_location, defaultSettings, _animations);
+        return JumpTo<T>(_location, defaultSettings, _animations, _height);
     }
 
     /// <summary>
@@ -281,7 +281,7 @@ public class Move : NPCBaseAction
     /// <param name="_location">The place to move to</param>
     /// <param name="_settings">The settings to use</param>
     /// <returns>An IEnumerator to run in StartCoroutine()</returns>
-    public IEnumerator JumpTo<T>(T _location, MoveSettings _settings, Tuple<Animator, string> _animations = null)
+    public IEnumerator JumpTo<T>(T _location, MoveSettings _settings, Tuple<Animator, string> _animations = null, float _height = 1)
     {
         Vector2 start = parent.transform.position;
         Vector2 target = GetDestination<T>(_location, _settings);
@@ -293,7 +293,7 @@ public class Move : NPCBaseAction
         else
         {
             //Not actual height, will see if I can make that work
-            float height = 1;
+            float height = _height;
 
             // look into always starting at 0,0 and having end be relative to start, then transforming to original positions
             float midY = Mathf.Max(start.y, target.y) + height;
@@ -339,7 +339,7 @@ public class Move : NPCBaseAction
     /// <typeparam name="T">The type used for the destination</typeparam>
     /// <param name="_location">The place to move towards</param>
     /// <returns>An IEnumerator to run in StartCoroutine()</returns>
-    public IEnumerator JumpToSafe<T>(T _location, Tuple<Animator, string> _animations = null)
+    public IEnumerator JumpToSafe<T>(T _location, Tuple<Animator, string> _animations = null, float _height = 1)
     {
         return JumpToSafe<T>(_location, defaultSettings, _animations);
     }
@@ -353,7 +353,7 @@ public class Move : NPCBaseAction
     /// <param name="_location">The place to move towards</param>
     /// <param name="_settings">The settings to use</param>
     /// <returns>An IEnumerator to run in StartCoroutine()</returns>
-    public IEnumerator JumpToSafe<T>(T _location, MoveSettings _settings, Tuple<Animator, string> _animations = null)
+    public IEnumerator JumpToSafe<T>(T _location, MoveSettings _settings, Tuple<Animator, string> _animations = null, float _height = 1)
     {
         Vector2 start = parent.transform.position;
         Vector2 target = GetDestination<T>(_location, _settings);
@@ -365,7 +365,7 @@ public class Move : NPCBaseAction
         else
         {
             //Not actual height, will see if I can make that work
-            float height = 1;
+            float height = _height;
 
             // look into always starting at 0,0 and having end be relative to start, then transforming to original positions
             float midY = Mathf.Max(start.y, target.y) + height;

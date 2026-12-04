@@ -25,7 +25,7 @@ Transform:
   m_GameObject: {fileID: 93620008732037571}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.425, y: 0.82, z: 0}
+  m_LocalPosition: {x: -0.425, y: 0.3, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -46,6 +46,7 @@ GameObject:
   - component: {fileID: 8163340497717958072}
   - component: {fileID: 3412265528160055772}
   - component: {fileID: 5765384484300818188}
+  - component: {fileID: 3420124097203651688}
   m_Layer: 0
   m_Name: SteamRex
   m_TagString: Enemy
@@ -63,7 +64,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -7.35, y: -4, z: 0}
-  m_LocalScale: {x: 4, y: 4, z: 1}
+  m_LocalScale: {x: 3.5, y: 3.5, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 5020285247060695053}
@@ -192,6 +193,7 @@ MonoBehaviour:
   animator: {fileID: 2584488701629722318}
   projectilePrefabs:
   - {fileID: 4408737727644573000, guid: 71362d8b6dfc8d14cac93affbe3431ed, type: 3}
+  - {fileID: 1547135214006848333, guid: 26c387feea3982b4ab23a68f16e80a02, type: 3}
   meleeHitboxPrefabs:
   - {fileID: 4670861617308951290, guid: 15aed54f2dc52324bb456841b8d7195f, type: 3}
   maxHealth: 100
@@ -199,7 +201,6 @@ MonoBehaviour:
   currentHealth: 0
   timeTillAction: 0
   state: 0
-  phaseStartSprites: []
 --- !u!70 &3412265528160055772
 CapsuleCollider2D:
   m_ObjectHideFlags: 0
@@ -234,8 +235,8 @@ CapsuleCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: -0.06, y: 0.48}
-  m_Size: {x: 0.74, y: 0.92}
+  m_Offset: {x: 0.05, y: -0.05}
+  m_Size: {x: 0.5, y: 0.92}
   m_Direction: 0
 --- !u!58 &5765384484300818188
 CircleCollider2D:
@@ -271,5 +272,51 @@ CircleCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: -0.33, y: 0.88}
+  m_Offset: {x: -0.33, y: 0.35}
   m_Radius: 0.175
+--- !u!61 &3420124097203651688
+BoxCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1967948573513298113}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Density: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 64
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 447
+  m_LayerOverridePriority: 0
+  m_ForceSendLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ForceReceiveLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ContactCaptureLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_CallbackLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IsTrigger: 1
+  m_UsedByEffector: 0
+  m_CompositeOperation: 0
+  m_CompositeOrder: 0
+  m_Offset: {x: 0, y: 0}
+  m_SpriteTilingProperty:
+    border: {x: 0, y: 0, z: 0, w: 0}
+    pivot: {x: 0.5, y: 0.5}
+    oldSize: {x: 1.09, y: 1.05}
+    newSize: {x: 1.09, y: 1.05}
+    adaptiveTilingThreshold: 0.5
+    drawMode: 0
+    adaptiveTiling: 0
+  m_AutoTiling: 0
+  m_Size: {x: 1.09, y: 1.05}
+  m_EdgeRadius: 0
