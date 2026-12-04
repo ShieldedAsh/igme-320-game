@@ -93,6 +93,10 @@ public abstract class NPCBaseBehavior : MonoBehaviour
     {
         lifeTime += Time.fixedDeltaTime;
         timeTillAction -= Time.fixedDeltaTime;
+        if (timeTillAction <= 2)
+        {
+            //Debug.Log(timeTillAction);
+        }
         if (sr.color != baseColor)
         {
             sr.color = baseColor;

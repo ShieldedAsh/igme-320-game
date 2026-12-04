@@ -23,23 +23,24 @@ public class SteamRexBehavior : NPCBaseBehavior
     protected override void Start()
     {
         base.Start();
-        moveSettings.Add(new MoveSettings(0.0f, 7.0f, 0.85f, 0.0f, false, true, EaseType.EaseOut)); // Phase 1 ChargeTo Settings
-        moveSettings.Add(new MoveSettings(0.0f, 8.0f, 0.75f, 0.0f, false, true, EaseType.EaseOut)); // Phase 2 ChargeTo Settings
-        moveSettings.Add(new MoveSettings(0.0f, 9.0f, 0.65f, 0.0f, false, true, EaseType.EaseOut)); // Phase 3 ChargeTo Settings
-        moveSettings.Add(new MoveSettings(0.0f, 8.0f, 0.75f, 0.0f, false, false, EaseType.EaseOut)); // Phase 3 ChargeInto Settings
-        moveSettings.Add(new MoveSettings(0.0f, 25.0f, 1.0f, 0.0f, true, false, EaseType.EaseOut)); // Jump Up Settings
-        moveSettings.Add(new MoveSettings(3.0f, 0.0f, 1.0f, 0.0f, false, false, EaseType.FunctionDefault)); // Leap Settings
+        moveSettings.Add(new MoveSettings(0.0f, 6.5f, 1.0f, 0.0f, false, true, EaseType.EaseOut)); // Phase 1 ChargeTo Settings
+        moveSettings.Add(new MoveSettings(0.0f, 7.0f, 0.90f, 0.0f, false, true, EaseType.EaseOut)); // Phase 2 ChargeTo Settings
+        moveSettings.Add(new MoveSettings(0.0f, 7.5f, 0.80f, 0.0f, false, true, EaseType.EaseOut)); // Phase 3 ChargeTo Settings
+        moveSettings.Add(new MoveSettings(0.0f, 6.0f, 0.85f, 0.0f, false, false, EaseType.EaseOut)); // Phase 3 ChargeInto Settings
+        moveSettings.Add(new MoveSettings(0.0f, 10.0f, 1.0f, 0.0f, true, false, EaseType.EaseOut)); // Jump Up Settings
+        moveSettings.Add(new MoveSettings(0.0f, 15.0f, 0.75f, 0.0f, true, false, EaseType.EaseOut)); // Slam Settings
+        moveSettings.Add(new MoveSettings(1.5f, 0.0f, 1.0f, 0.0f, false, false, EaseType.FunctionDefault)); // Leap Settings
         actions.Add(new Move(this.transform, OverwriteActionCooldown, moveSettings[0]));
-        projectileSettings.Add(new ProjectileSettings(2.0f, 8.0f, 6.0f, transform.GetChild(0).gameObject)); // Phase 1 Fireball Settings
-        projectileSettings.Add(new ProjectileSettings(1.25f, 9.0f, 6.0f, transform.GetChild(0).gameObject)); // Phase 2 Fireball Settings
-        projectileSettings.Add(new ProjectileSettings(0.9f, 10.0f, 6.0f, transform.GetChild(0).gameObject)); // Phase 3 Fireball Settings
-        projectileSettings.Add(new ProjectileSettings(2.0f, 10.0f, 6.0f)); // Shockwave Settings
+        projectileSettings.Add(new ProjectileSettings(2.0f, 7.0f, 6.0f, transform.GetChild(0).gameObject)); // Phase 1 Fireball Settings
+        projectileSettings.Add(new ProjectileSettings(1.25f, 6.75f, 6.0f, transform.GetChild(0).gameObject)); // Phase 2 Fireball Settings
+        projectileSettings.Add(new ProjectileSettings(0.9f, 6.5f, 6.0f, transform.GetChild(0).gameObject)); // Phase 3 Fireball Settings
+        projectileSettings.Add(new ProjectileSettings(2.5f, 9.0f, 6.0f)); // Shockwave Settings
         actions.Add(new FireProjectiles(projectilePrefabs[0], this.transform, OverwriteActionCooldown));
 
         arenaMarkers = new Vector2[6];
         arenaMarkers[0] = new Vector2(0.0f, -2.3f); // bottom middle
-        arenaMarkers[1] = new Vector2(-8.0f, -2.3f); // bottom left
-        arenaMarkers[2] = new Vector2(8.0f, -2.3f); // bottom right
+        arenaMarkers[1] = new Vector2(-8.75f, -2.3f); // bottom left
+        arenaMarkers[2] = new Vector2(8.75f, -2.3f); // bottom right
         arenaMarkers[3] = new Vector2(0.0f, 3.0f); // top middle
 
         arenaMarkers[4] = new Vector2(-6.0f, 1.55f); // left platform
@@ -56,6 +57,7 @@ public class SteamRexBehavior : NPCBaseBehavior
     protected override float Act()
     {
         // Pick Action
+        Debug.Log("Acting");
         switch (state)
         {
             case SteamRexState.Spawn:
@@ -85,6 +87,7 @@ public class SteamRexBehavior : NPCBaseBehavior
 
     private void SpawnAct()
     {
+        Debug.Log("Spawning In");
         currentAction = actions[0];
         currentAction.SetDelayTime(1.0f);
         currentHealth = maxHealth;
@@ -131,6 +134,8 @@ public class SteamRexBehavior : NPCBaseBehavior
             //Charge to side
             phaseEvents = 8;
             currentPhaseEvent = 7;
+            StopAllCoroutines();
+            currentAction.SetActionDuration(0.25f);
         }
     }
     private void Phase2Act()
@@ -170,6 +175,8 @@ public class SteamRexBehavior : NPCBaseBehavior
             //Charge to side
             phaseEvents = 9;
             currentPhaseEvent = 8;
+            StopAllCoroutines();
+            currentAction.SetActionDuration(0.25f);
         }
     }
     private void Phase3Act()
@@ -246,7 +253,7 @@ public class SteamRexBehavior : NPCBaseBehavior
     private void ChargeTo()
     {
         currentAction = actions[0];
-        currentAction.SetDelayTime(1.0f);
+        currentAction.SetDelayTime(1.25f);
         currentTarget = Vector2.zero;
         if (state == SteamRexState.Phase1 && currentPhaseEvent == 3)
         {
@@ -257,6 +264,27 @@ public class SteamRexBehavior : NPCBaseBehavior
         {
             currentTarget = arenaMarkers[0];
             Debug.Log("ChargeTo Bottom Center");
+        }
+        else if (currentPhaseEvent == phaseEvents - 1)
+        {
+            if (player != null)
+            {
+                if (Mathf.Abs(arenaMarkers[1].x - player.transform.position.x) > Mathf.Abs(arenaMarkers[2].x - player.transform.position.x))
+                {
+                    currentTarget = arenaMarkers[1];
+                    Debug.Log("ChargeTo Left");
+                }
+                else
+                {
+                    currentTarget = arenaMarkers[2];
+                    Debug.Log("ChargeTo Right");
+                }
+            }
+            else
+            {
+                currentTarget = arenaMarkers[UnityEngine.Random.Range(1, 2 + 1)];
+            }
+                
         }
         else
         {
@@ -406,7 +434,7 @@ public class SteamRexBehavior : NPCBaseBehavior
         {
             animationVariable = "IsJumpingPhase3";
         }
-        currentCoroutine = ConvertActionTo<Move>(currentAction).JumpTo<Vector2>(currentTarget, new System.Tuple<Animator, string>(animator, animationVariable));
+        currentCoroutine = ConvertActionTo<Move>(currentAction).JumpTo<Vector2>(currentTarget, moveSettings[6], new System.Tuple<Animator, string>(animator, animationVariable));
         TurnTowards(currentTarget);
         StartCoroutine(currentCoroutine);
     }
@@ -416,7 +444,7 @@ public class SteamRexBehavior : NPCBaseBehavior
         Debug.Log("Slam");
         currentAction = actions[0];
         currentAction.SetDelayTime(0.1f);
-        currentCoroutine = ConvertActionTo<Move>(currentAction).MoveTo<Vector2>(arenaMarkers[0], moveSettings[4]);
+        currentCoroutine = ConvertActionTo<Move>(currentAction).MoveTo<Vector2>(arenaMarkers[0], moveSettings[5]);
         TurnTowards(arenaMarkers[0]);
         StartCoroutine(currentCoroutine);
     }
