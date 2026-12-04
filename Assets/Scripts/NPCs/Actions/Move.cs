@@ -187,6 +187,7 @@ public class Move : NPCBaseAction
         {
             //Updates the current time and adds an easing effect
             float t = (elapsedTime / moveTime);
+
             t = AddEase(t, EaseType.None, _settings.easeType);
 
             //Updates location and time

@@ -169,9 +169,8 @@ public class ChargerMiniBossBehavior : NPCBaseBehavior
     private void JumpUp()
     {
         currentAction.SetDelayTime(0.5f);
-        animator.SetTrigger("StartJump");
         currentTarget = new Vector2(this.transform.position.x, 2);
-        currentCoroutine = ConvertActionTo<Move>(currentAction).ChargeTo<Vector2>(currentTarget, moveSettings[1]);
+        currentCoroutine = ConvertActionTo<Move>(currentAction).ChargeTo<Vector2>(currentTarget, moveSettings[1], new System.Tuple<Animator, string>(animator, "StartJump"));
         TurnTowards(currentTarget);
         StartCoroutine(currentCoroutine);
     }

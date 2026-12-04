@@ -400,7 +400,7 @@ public class FireProjectiles : NPCBaseAction
         }
         projectile.transform.position += (Vector3)_spawnOffset;
         projectile.gameObject.transform.rotation = Quaternion.Euler(0, 180.0f, -_directionAngle);
-        projectile.gameObject.transform.localScale = Vector3.one * _scale;
+        projectile.gameObject.transform.localScale = projectile.gameObject.transform.localScale * _scale;
         ProjectileBase projScript = projectile.GetComponent<ProjectileBase>();
         if (projScript != null)
         {

@@ -146,7 +146,7 @@ public class SpewerMiniBossBehavior : NPCBaseBehavior
     private void Crawl()
     {
         currentAction = actions[1];
-        if (currentPhaseEvent == 1)
+        if (currentPhaseEvent == 0)
         {
             currentAction.SetDelayTime(0.1f);
         }

@@ -848,7 +848,7 @@ Camera:
   far clip plane: 1000
   field of view: 60
   orthographic: 1
-  orthographic size: 5
+  orthographic size: 5.6
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2
@@ -3009,6 +3009,18 @@ PrefabInstance:
       propertyPath: m_SortingOrder
       value: 2
       objectReference: {fileID: 0}
+    - target: {fileID: 3412265528160055772, guid: 83f842386c8a1fc4ead3f89f75e6836c, type: 3}
+      propertyPath: m_Size.x
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 3412265528160055772, guid: 83f842386c8a1fc4ead3f89f75e6836c, type: 3}
+      propertyPath: m_Offset.x
+      value: 0.05
+      objectReference: {fileID: 0}
+    - target: {fileID: 3412265528160055772, guid: 83f842386c8a1fc4ead3f89f75e6836c, type: 3}
+      propertyPath: m_Offset.y
+      value: -0.05
+      objectReference: {fileID: 0}
     - target: {fileID: 4024275375027710552, guid: 83f842386c8a1fc4ead3f89f75e6836c, type: 3}
       propertyPath: m_LocalScale.x
       value: 3.5
@@ -3023,7 +3035,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4024275375027710552, guid: 83f842386c8a1fc4ead3f89f75e6836c, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -4
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4024275375027710552, guid: 83f842386c8a1fc4ead3f89f75e6836c, type: 3}
       propertyPath: m_LocalPosition.z
@@ -3057,6 +3069,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5020285247060695053, guid: 83f842386c8a1fc4ead3f89f75e6836c, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.3
+      objectReference: {fileID: 0}
+    - target: {fileID: 5765384484300818188, guid: 83f842386c8a1fc4ead3f89f75e6836c, type: 3}
+      propertyPath: m_Offset.y
+      value: 0.35
+      objectReference: {fileID: 0}
     - target: {fileID: 8163340497717958072, guid: 83f842386c8a1fc4ead3f89f75e6836c, type: 3}
       propertyPath: player
       value: 
@@ -3070,6 +3090,10 @@ PrefabInstance:
       value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 8163340497717958072, guid: 83f842386c8a1fc4ead3f89f75e6836c, type: 3}
+      propertyPath: projectilePrefabs.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 8163340497717958072, guid: 83f842386c8a1fc4ead3f89f75e6836c, type: 3}
       propertyPath: 'phaseStartSprites.Array.data[0]'
       value: 
       objectReference: {fileID: -7695398815890017941, guid: 946a0e56595b0b74f9981122f84d013c, type: 3}
@@ -3081,6 +3105,10 @@ PrefabInstance:
       propertyPath: 'phaseStartSprites.Array.data[2]'
       value: 
       objectReference: {fileID: -1170537777905203789, guid: 73ddcc97464b21c4cad7c7fd16a80ec9, type: 3}
+    - target: {fileID: 8163340497717958072, guid: 83f842386c8a1fc4ead3f89f75e6836c, type: 3}
+      propertyPath: 'projectilePrefabs.Array.data[1]'
+      value: 
+      objectReference: {fileID: 1547135214006848333, guid: 26c387feea3982b4ab23a68f16e80a02, type: 3}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
