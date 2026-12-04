@@ -74,30 +74,25 @@ public class SpewerMiniBossBehavior : NPCBaseBehavior
         this.transform.position = arenaMarkers[2];
         FlipDown();
         currentMarkerIndex = 3;
-
-        OverwriteActionCooldown(1.0f);
         currentPhaseEvent = 2;
         state = SpewerMiniBossState.Alive;
     }
 
     private void AliveAct()
     {
-        if (animator != null)
-        {
-            animator.SetBool("IsWalking", false);
-        }
+        OverwriteActionCooldown(99.0f);
         if (currentPhaseEvent == 0)
         {
             if (animator != null)
             {
                 animator.SetTrigger("StartFire");
+                currentAction.SetActionDuration(1.0f);
             }
         }
         if (currentPhaseEvent == 1)
         {
             if (animator != null)
             {
-                animator.SetBool("IsWalking", true);
                 animator.SetTrigger("StartWalk");
             }
             Crawl();
@@ -106,7 +101,6 @@ public class SpewerMiniBossBehavior : NPCBaseBehavior
         {
             if (animator != null)
             {
-                animator.SetBool("IsWalking", true);
                 animator.SetTrigger("StartWalk");
             }
             Crawl();
@@ -146,7 +140,8 @@ public class SpewerMiniBossBehavior : NPCBaseBehavior
     private void Crawl()
     {
         currentAction = actions[1];
-        if (currentPhaseEvent == 0)
+        currentAction.SetDelayTime(1.0f);
+        if (currentPhaseEvent == 1)
         {
             currentAction.SetDelayTime(0.1f);
         }
@@ -172,12 +167,12 @@ public class SpewerMiniBossBehavior : NPCBaseBehavior
         if ((currentMarkerIndex % 2 == 0 && currentPhaseEvent == 1) || (currentMarkerIndex % 2 == 1 && currentPhaseEvent == 2))
         {
             targetLocation = new Vector3(this.transform.position.x, arenaMarkers[currentMarkerIndex].y);
-            currentCoroutine = ConvertActionTo<Move>(currentAction).MoveTo<Vector2>(targetLocation);
+            currentCoroutine = ConvertActionTo<Move>(currentAction).MoveTo<Vector2>(targetLocation, new Tuple<Animator, string>(animator, "IsWalking"));
         }
         else
         {
             targetLocation = new Vector3(arenaMarkers[currentMarkerIndex].x, this.transform.position.y);
-            currentCoroutine = ConvertActionTo<Move>(currentAction).MoveTo<Vector2>(targetLocation);
+            currentCoroutine = ConvertActionTo<Move>(currentAction).MoveTo<Vector2>(targetLocation, new Tuple<Animator, string>(animator, "IsWalking"));
         }
         StartCoroutine(currentCoroutine);
     }
