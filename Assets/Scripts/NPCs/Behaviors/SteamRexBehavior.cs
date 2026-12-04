@@ -91,8 +91,8 @@ public class SteamRexBehavior : NPCBaseBehavior
         currentAction = actions[0];
         currentAction.SetDelayTime(1.0f);
         currentHealth = maxHealth;
-        phaseEvents = 8;
-        currentPhaseEvent = 7;
+        phaseEvents = 5;
+        currentPhaseEvent = 4;
         this.transform.position = arenaMarkers[2];
         state = SteamRexState.Phase1;
     }
@@ -114,6 +114,7 @@ public class SteamRexBehavior : NPCBaseBehavior
             case 3: // MoveTo middle
                 animator.SetTrigger("StartWalkPhase1");
                 break;
+            /*
             case 4: // JumpUp
                 animator.SetTrigger("StartJumpPhase1");
                 break;
@@ -124,7 +125,8 @@ public class SteamRexBehavior : NPCBaseBehavior
                 Shockwave();
                 currentAction.SetActionDuration(1.0f);
                 break;
-            case 7: // MoveTo Side
+            */
+            case 4: // MoveTo Side
                 animator.SetTrigger("StartWalkPhase1");
                 break;
         }
@@ -369,7 +371,6 @@ public class SteamRexBehavior : NPCBaseBehavior
                 projectiles.AddRange(ConvertActionTo<FireProjectiles>(currentAction).EmitArc(120, projectileSettings[2], AngleMath.GetVectorDirection((Vector3)Vector2.zero - projectileSettings[2].LocationObject.transform.position), 9));
             }
         }
-        
     }
 
     private void JumpUp()
