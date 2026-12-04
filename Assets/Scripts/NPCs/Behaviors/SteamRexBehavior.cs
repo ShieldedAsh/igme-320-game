@@ -57,7 +57,6 @@ public class SteamRexBehavior : NPCBaseBehavior
     protected override float Act()
     {
         // Pick Action
-        Debug.Log("Acting");
         switch (state)
         {
             case SteamRexState.Spawn:
@@ -87,7 +86,6 @@ public class SteamRexBehavior : NPCBaseBehavior
 
     private void SpawnAct()
     {
-        Debug.Log("Spawning In");
         currentAction = actions[0];
         currentAction.SetDelayTime(1.0f);
         currentHealth = maxHealth;

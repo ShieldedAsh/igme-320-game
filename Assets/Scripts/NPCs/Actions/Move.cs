@@ -206,8 +206,6 @@ public class Move : NPCBaseAction
         //Stops animations if they are boolean types
         TriggerAnimationVariable(_animations, false);
 
-        Debug.Log("Finished Moving");
-
         yield return null;
     }
 
@@ -243,13 +241,10 @@ public class Move : NPCBaseAction
         }
 
         SetActionDuration(Math.Max(waitTime + chargeTime + 0.1f, 0.0f));
-        Debug.Log(Math.Max(waitTime + chargeTime + 0.1f, 0.0f));
 
         if (waitTime > 0)
         {
-            Debug.Log("Waiting for " + waitTime + " seconds");
             yield return new WaitForSeconds(waitTime);
-            Debug.Log("Finished waiting");
         }
 
         if (chargeTime > 0)
