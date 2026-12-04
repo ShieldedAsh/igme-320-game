@@ -15,6 +15,7 @@ public class PlayerMovement : MonoBehaviour
 
     //movement refs
     private float moveX;
+    private float facingDirection = 1f;
     [SerializeField] private float speed = 5f;
 
     //jump refs
@@ -51,6 +52,19 @@ public class PlayerMovement : MonoBehaviour
     void Update()
     {
         moveX = moveAction.ReadValue<Vector2>().x;
+
+       
+        if (moveX < 0 && facingDirection > 0)
+        {
+            facingDirection = -1f;
+            FlipSprite();
+        }
+       
+        else if (moveX > 0 && facingDirection < 0)
+        {
+            facingDirection = 1f;
+            FlipSprite();
+        }
 
         if (jumpAction.WasPressedThisFrame())
         {
@@ -153,5 +167,12 @@ public class PlayerMovement : MonoBehaviour
         animator.SetBool("IsGrounded", grounded);
 
        
+    }
+
+    void FlipSprite()
+    {
+        Vector3 currentScale = transform.localScale;
+        currentScale.x *= -1;
+        transform.localScale = currentScale;
     }
 }
