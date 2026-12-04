@@ -16,581 +16,438 @@ public class SteamRexBehavior : NPCBaseBehavior
     [SerializeField]
     SteamRexState state;
     bool hasUsedMelee;
-    Vector2[] arenaMarks;
+    Vector2[] arenaMarkers;
     Vector2 currentLocationTarget;
-    [SerializeField]
-    Sprite[] phaseStartSprites;
+    Vector2 currentTarget;
 
     protected override void Start()
     {
         base.Start();
-        state = SteamRexState.Spawn;
-        hasUsedMelee = false;
-        sr.sprite = phaseStartSprites[0];
-        actions.Add(new Move(this.transform, OverwriteActionCooldown, 2.0f));
-        currentAction = actions[0];
-        GameObject markers;
-        if ((markers = GameObject.Find("RoomMarkers")) != null)
-        {
-            arenaMarks = new Vector2[markers.transform.childCount];
-            for (int i = 0; i < markers.transform.childCount; i++)
-            {
-                arenaMarks[i] = markers.transform.GetChild(i).transform.position;
-            }
-        }
-        else
-        {
-            arenaMarks = new Vector2[3];
-            arenaMarks[0] = new Vector2(-7.35f, -4.0f); //left
-            arenaMarks[1] = new Vector2(7.35f, -4.0f); //right
-            arenaMarks[2] = new Vector2(0.0f, -4.0f); //center floor
-        }
-        currentLocationTarget = arenaMarks[0];
-        if (meleeHitboxPrefabs.Count > 0)
-        {
-            actions.Add(new MeleeAttack(meleeHitboxPrefabs[0], OverwriteActionCooldown, this.transform));
-            meleeSettings.Add(new MeleeSettings(0.33f, new Vector2(0.6f, 0.6f)));
-        }
-        if (projectilePrefabs.Count > 0)
-        {
-            actions.Add(new FireProjectiles(projectilePrefabs[0], this.transform, OverwriteActionCooldown));
-            projectileSettings.Add(new ProjectileSettings(2.5f, 5.0f, 4.0f));
-            if (this.transform.childCount > 0)
-            {
-                //projSettings.SetSpawnLocation(this.transform.GetChild(0));
-            }
-        }
-        
-        if (player == null)
-        {
-            if (FindFirstObjectByType<PlayerMovement>() != null)
-            {
-                player = FindFirstObjectByType<PlayerMovement>().gameObject;
-            }
-        }
+        moveSettings.Add(new MoveSettings(0.0f, 7.0f, 0.85f, 0.0f, false, true, EaseType.EaseOut)); // Phase 1 ChargeTo Settings
+        moveSettings.Add(new MoveSettings(0.0f, 8.0f, 0.75f, 0.0f, false, true, EaseType.EaseOut)); // Phase 2 ChargeTo Settings
+        moveSettings.Add(new MoveSettings(0.0f, 9.0f, 0.65f, 0.0f, false, true, EaseType.EaseOut)); // Phase 3 ChargeTo Settings
+        moveSettings.Add(new MoveSettings(0.0f, 8.0f, 0.75f, 0.0f, false, false, EaseType.EaseOut)); // Phase 3 ChargeInto Settings
+        moveSettings.Add(new MoveSettings(0.0f, 25.0f, 1.0f, 0.0f, true, false, EaseType.EaseOut)); // Jump Up Settings
+        moveSettings.Add(new MoveSettings(3.0f, 0.0f, 1.0f, 0.0f, false, false, EaseType.FunctionDefault)); // Leap Settings
+        actions.Add(new Move(this.transform, OverwriteActionCooldown, moveSettings[0]));
+        projectileSettings.Add(new ProjectileSettings(2.0f, 8.0f, 6.0f, transform.GetChild(0).gameObject)); // Phase 1 Fireball Settings
+        projectileSettings.Add(new ProjectileSettings(1.25f, 9.0f, 6.0f, transform.GetChild(0).gameObject)); // Phase 2 Fireball Settings
+        projectileSettings.Add(new ProjectileSettings(0.9f, 10.0f, 6.0f, transform.GetChild(0).gameObject)); // Phase 3 Fireball Settings
+        projectileSettings.Add(new ProjectileSettings(2.0f, 10.0f, 6.0f)); // Shockwave Settings
+        actions.Add(new FireProjectiles(projectilePrefabs[0], this.transform, OverwriteActionCooldown));
+
+        arenaMarkers = new Vector2[6];
+        arenaMarkers[0] = new Vector2(0.0f, -2.3f); // bottom middle
+        arenaMarkers[1] = new Vector2(-8.0f, -2.3f); // bottom left
+        arenaMarkers[2] = new Vector2(8.0f, -2.3f); // bottom right
+        arenaMarkers[3] = new Vector2(0.0f, 3.0f); // top middle
+
+        arenaMarkers[4] = new Vector2(-6.0f, 1.55f); // left platform
+        arenaMarkers[5] = new Vector2(5.0f, 1.55f); // right platform
+    }
+
+    protected override void TakeDamage(int damage)
+    {
+        base.TakeDamage(damage);
+        sr.color = new Color(1f, 0.7f, 0.7f, 1f);
     }
 
     //Going to need to time everything to make sure it looks correct
     protected override float Act()
     {
-        animator.SetBool("IsWalking", false);
+        // Pick Action
         switch (state)
         {
             case SteamRexState.Spawn:
-                currentAction = actions[0];
-                currentAction.SetActionDuration(1.5f);
-                state = SteamRexState.Phase1;
-                animator.SetInteger("Phase", 1);
-                phaseEvents = 4;
+                SpawnAct();
                 break;
             case SteamRexState.Phase1:
-                if (player != null && (player.transform.position - this.transform.position).magnitude <= 2.0f && !hasUsedMelee)
-                {
-                    currentAction.SetActionDuration(1.25f);
-                    hasUsedMelee = true;
-                    currentLocationTarget = (Vector2)this.transform.position + new Vector2(-0.35f, 0.35f);
-                    animator.SetTrigger("StartMelee");
-                }
-                else
-                {
-                    hasUsedMelee = false;
-                    if (currentPhaseEvent == 0)
-                    {
-                        currentAction.SetActionDuration(2.25f);
-                        Phase1Charge();
-                    }
-                    else if (currentPhaseEvent == 1)
-                    {
-                        currentAction.SetActionDuration(0.5f);
-                    }
-                    else if (currentPhaseEvent == 2)
-                    {
-                        currentAction.SetActionDuration(1.25f);
-                        animator.SetTrigger("StartFire");    
-                    }
-                    else if (currentPhaseEvent == 3)
-                    {
-                        currentAction.SetActionDuration(0.5f);
-                    }
-                    else if (currentPhaseEvent == 4)
-                    {
-                        currentAction.SetActionDuration(1.75f);
-                        animator.SetTrigger("StartJump");
-                    }
-                }
-                if (currentHealth <= maxHealth * 0.65f)
-                {
-                    state = SteamRexState.Phase2;
-                    sr.sprite = phaseStartSprites[1];
-                    //projSettings.SetCount(5);
-                    projectileSettings[0].SetScale(2.0f);
-                    projectileSettings[0].SetSpeed(3.5f);
-                    animator.SetInteger("Phase", 2);
-                    currentPhaseEvent = 6;
-                }
+                Phase1Act();
                 break;
             case SteamRexState.Phase2:
-                if (player != null && (player.transform.position - this.transform.position).magnitude <= 2.0f && !hasUsedMelee)
-                {
-                    currentAction.SetActionDuration(1.0f);
-                    hasUsedMelee = true;
-                    currentLocationTarget = (Vector2)this.transform.position + new Vector2(-0.35f, 0.35f);
-                    animator.SetTrigger("StartMelee");
-                }
-                else
-                {
-                    hasUsedMelee = false;
-                    if (currentPhaseEvent == 0)
-                    {
-                        currentAction.SetActionDuration(2.05f);
-                        Phase2Charge();
-                    }
-                    else if (currentPhaseEvent == 1)
-                    {
-                        currentAction.SetActionDuration(0.5f);
-                    }
-                    else if (currentPhaseEvent == 2)
-                    {
-                        currentAction.SetActionDuration(1.0f);
-                        Debug.Log("AHHHH");
-                        animator.SetTrigger("StartFire");
-                    }
-                    else if (currentPhaseEvent == 3)
-                    {
-                        currentAction.SetActionDuration(0.5f);
-                    }
-                    else if (currentPhaseEvent == 4)
-                    {
-                        currentAction.SetActionDuration(1.5f);
-                        animator.SetTrigger("StartJump");
-                    }
-                    else if (currentPhaseEvent == 5)
-                    {
-                        currentAction.SetActionDuration(0.25f);
-                    }
-                    else if (currentPhaseEvent == 6)
-                    {
-                        currentAction.SetActionDuration(1.5f);
-                        animator.SetTrigger("StartJump");
-                    }
-                }
-                if (currentHealth <= maxHealth * 0.25f)
-                {
-                    state = SteamRexState.Phase3;
-                    sr.sprite = phaseStartSprites[2];
-                    //projSettings.SetCount(11);
-                    projectileSettings[0].SetScale(1.5f);
-                    projectileSettings[0].SetSpeed(3.5f);
-                    animator.SetInteger("Phase", 3);
-                    phaseEvents = 8;
-                }
+                Phase2Act();
                 break;
             case SteamRexState.Phase3:
-                if (player != null && (player.transform.position - this.transform.position).magnitude <= 2.0f && !hasUsedMelee)
+                Phase3Act();
+                break;
+            case SteamRexState.Dead:
+                DeadAct();
+                break;
+        }
+
+        // Wait for...
+        if (currentAction != null)
+        {
+            return currentAction.Duration;
+        }
+        return 1.0f;
+    }
+
+    private void SpawnAct()
+    {
+        currentAction = actions[0];
+        currentAction.SetDelayTime(1.0f);
+        currentHealth = maxHealth;
+        phaseEvents = 8;
+        currentPhaseEvent = 7;
+        this.transform.position = arenaMarkers[2];
+        state = SteamRexState.Phase1;
+    }
+
+    private void Phase1Act()
+    {
+        currentAction.SetActionDuration(99.0f);
+        switch (currentPhaseEvent)
+        {
+            case 0: // Charge 1
+                animator.SetTrigger("StartWalkPhase1");
+                break;
+            case 1: // Charge 2
+                animator.SetTrigger("StartWalkPhase1");
+                break;
+            case 2: // Fire
+                animator.SetTrigger("StartFirePhase1");
+                break;
+            case 3: // MoveTo middle
+                animator.SetTrigger("StartWalkPhase1");
+                break;
+            case 4: // JumpUp
+                animator.SetTrigger("StartJumpPhase1");
+                break;
+            case 5: // Slam
+                Slam();
+                break;
+            case 6: // Shockwave
+                Shockwave();
+                currentAction.SetActionDuration(1.0f);
+                break;
+            case 7: // MoveTo Side
+                animator.SetTrigger("StartWalkPhase1");
+                break;
+        }
+        if (currentHealth <= maxHealth * 0.60)
+        {
+            state = SteamRexState.Phase2;
+            //Charge to side
+            phaseEvents = 8;
+            currentPhaseEvent = 7;
+        }
+    }
+    private void Phase2Act()
+    {
+        currentAction.SetActionDuration(99.0f);
+        switch (currentPhaseEvent)
+        {
+            case 0: // Charge 1
+                animator.SetTrigger("StartWalkPhase2");
+                break;
+            case 1: // Charge 2
+                animator.SetTrigger("StartWalkPhase2");
+                break;
+            case 2: // JumpTo Platform
+                animator.SetTrigger("StartJumpPhase2");
+                break;
+            case 3: // Fire
+                animator.SetTrigger("StartFirePhase2");
+                break;
+            case 4: // JumpTo Middle
+                animator.SetTrigger("StartJumpPhase2");
+                break;
+            case 5: // Slam
+                Slam();
+                break;
+            case 6: // Shockwave
+                Shockwave();
+                currentAction.SetActionDuration(1.0f);
+                break;
+            case 7: // MoveTo Side
+                animator.SetTrigger("StartWalkPhase2");
+                break;
+        }
+        if (currentHealth <= maxHealth * 0.25)
+        {
+            state = SteamRexState.Phase3;
+            //Charge to side
+            phaseEvents = 9;
+            currentPhaseEvent = 8;
+        }
+    }
+    private void Phase3Act()
+    {
+        currentAction.SetActionDuration(99.0f);
+        switch (currentPhaseEvent)
+        {
+            case 0: // Charge 1
+                animator.SetTrigger("StartWalkPhase3");
+                break;
+            case 1: // Charge 2
+                animator.SetTrigger("StartWalkPhase3");
+                break;
+            case 2: // JumpTo Platform
+                animator.SetTrigger("StartJumpPhase3");
+                break;
+            case 3: // Fire
+                animator.SetTrigger("StartFirePhase3");
+                break;
+            case 4: // ChargeTo Player
+                animator.SetTrigger("StartWalkPhase3");
+                break;
+            case 5: // JumpTo Center
+                animator.SetTrigger("StartJumpPhase3");
+                break;
+            case 6: // Slam
+                Slam();
+                break;
+            case 7: // Shockwave
+                Shockwave();
+                currentAction.SetActionDuration(1.0f);
+                break;
+            case 8: // MoveTo Side
+                animator.SetTrigger("StartWalkPhase3");
+                break;
+        }
+        if (currentHealth <= 0.0f)
+        {
+            state = SteamRexState.Dead;
+        }
+    }
+
+    private void DeadAct()
+    {
+        AddAugment(3);
+        Destroy(this.gameObject);
+    }
+
+    public void ChooseCharge()
+    {
+        if (state == SteamRexState.Phase3 && currentPhaseEvent == 4)
+        {
+            ChargeInto();
+        }
+        else
+        {
+            ChargeTo();
+        }
+    }
+
+    public void ChooseCrouch()
+    {
+        if (state == SteamRexState.Phase1)
+        {
+            JumpUp();
+        }
+        else
+        {
+            JumpTo();
+        }
+
+    }
+
+    private void ChargeTo()
+    {
+        currentAction = actions[0];
+        currentAction.SetDelayTime(1.0f);
+        currentTarget = Vector2.zero;
+        if (state == SteamRexState.Phase1 && currentPhaseEvent == 3)
+        {
+            currentTarget = arenaMarkers[0];
+            Debug.Log("ChargeTo Bottom Center");
+        }
+        else if (state == SteamRexState.Phase2 && currentPhaseEvent == 4)
+        {
+            currentTarget = arenaMarkers[0];
+            Debug.Log("ChargeTo Bottom Center");
+        }
+        else
+        {
+            if (Mathf.Abs(arenaMarkers[1].x - this.gameObject.transform.position.x) > Mathf.Abs(arenaMarkers[2].x - this.gameObject.transform.position.x))
+            {
+                currentTarget = arenaMarkers[1];
+                Debug.Log("ChargeTo Left");
+            }
+            else
+            {
+                currentTarget = arenaMarkers[2];
+                Debug.Log("ChargeTo Right");
+            }
+        }
+        MoveSettings setting = moveSettings[0];
+        string animationVariable = "IsWalkingPhase1";
+        switch (state)
+        {
+            case SteamRexState.Phase1:
+                setting = moveSettings[0];
+                animationVariable = "IsWalkingPhase1";
+                break;
+            case SteamRexState.Phase2:
+                setting = moveSettings[1];
+                animationVariable = "IsWalkingPhase2";
+                break;
+            case SteamRexState.Phase3:
+                setting = moveSettings[2];
+                animationVariable = "IsWalkingPhase3";
+                break;
+
+        }
+        currentCoroutine = ConvertActionTo<Move>(currentAction).ChargeTo<Vector2>(currentTarget, setting, new System.Tuple<Animator, string>(animator, animationVariable));
+        TurnTowards(currentTarget);
+        StartCoroutine(currentCoroutine);
+    }
+
+    public void Fire()
+    {
+        currentAction = actions[1];
+        currentAction.SetDelayTime(1.0f);
+        ConvertActionTo<FireProjectiles>(currentAction).SetProjectile(projectilePrefabs[0]);
+        if (state == SteamRexState.Phase1)
+        {
+            Debug.Log("Fire 1");
+            if (player != null)
+            {
+                TurnTowards(player.transform.position);
+                projectiles.Add(ConvertActionTo<FireProjectiles>(currentAction).EmitProjectile(projectileSettings[0], AngleMath.GetVectorDirection(player.transform.position - projectileSettings[0].LocationObject.transform.position)));
+            }
+            else
+            {
+                TurnTowards(Vector2.zero);
+                projectiles.Add(ConvertActionTo<FireProjectiles>(currentAction).EmitProjectile(projectileSettings[0], AngleMath.GetVectorDirection((Vector3)Vector2.zero - projectileSettings[0].LocationObject.transform.position)));
+            }
+        }
+        else if (state == SteamRexState.Phase2)
+        {
+            Debug.Log("Fire 5");
+            if (player != null)
+            {
+                TurnTowards(player.transform.position);
+                projectiles.AddRange(ConvertActionTo<FireProjectiles>(currentAction).EmitArc(90, projectileSettings[1], AngleMath.GetVectorDirection(player.transform.position - projectileSettings[1].LocationObject.transform.position), 5));
+            }
+            else
+            {
+                TurnTowards(Vector2.zero);
+                projectiles.AddRange(ConvertActionTo<FireProjectiles>(currentAction).EmitArc(90, projectileSettings[1], AngleMath.GetVectorDirection((Vector3)Vector2.zero - projectileSettings[1].LocationObject.transform.position), 5));
+            }
+        }
+        else if (state == SteamRexState.Phase3)
+        {
+            Debug.Log("Fire 9");
+            if (player != null)
+            {
+                TurnTowards(player.transform.position);
+                projectiles.AddRange(ConvertActionTo<FireProjectiles>(currentAction).EmitArc(120, projectileSettings[2], AngleMath.GetVectorDirection(player.transform.position - projectileSettings[2].LocationObject.transform.position), 9));
+            }
+            else
+            {
+                TurnTowards(Vector2.zero);
+                projectiles.AddRange(ConvertActionTo<FireProjectiles>(currentAction).EmitArc(120, projectileSettings[2], AngleMath.GetVectorDirection((Vector3)Vector2.zero - projectileSettings[2].LocationObject.transform.position), 9));
+            }
+        }
+        
+    }
+
+    private void JumpUp()
+    {
+        Debug.Log("JumpUp");
+        currentAction = actions[0];
+        currentAction.SetDelayTime(1.0f);
+        currentTarget = new Vector2(this.transform.position.x, 3);
+        currentCoroutine = ConvertActionTo<Move>(currentAction).ChargeTo<Vector2>(currentTarget, moveSettings[4], new System.Tuple<Animator, string>(animator, "IsJumpingPhase1"));
+        TurnTowards(currentTarget);
+        StartCoroutine(currentCoroutine);
+    }
+
+    private void JumpTo()
+    {
+        currentAction = actions[0];
+        currentAction.SetDelayTime(1.0f);
+        if (state == SteamRexState.Phase2)
+        {
+            if (currentPhaseEvent == 2)
+            {
+                if (Mathf.Abs(arenaMarkers[4].x - this.gameObject.transform.position.x) > Mathf.Abs(arenaMarkers[5].x - this.gameObject.transform.position.x))
                 {
-                    currentAction.SetActionDuration(1.0f);
-                    hasUsedMelee = true;
-                    currentLocationTarget = (Vector2)this.transform.position + new Vector2(-0.35f, 0.35f);
-                    animator.SetTrigger("StartMelee");
+                    currentTarget = arenaMarkers[4];
+                    Debug.Log("JumpTo Left Platform");
                 }
                 else
                 {
-                    hasUsedMelee = false;
-                    if (currentPhaseEvent == 0)
-                    {
-                        currentAction.SetActionDuration(2.0f);
-                        Phase3Charge();
-                    }
-                    else if (currentPhaseEvent == 1)
-                    {
-                        currentAction.SetActionDuration(0.5f);
-                    }
-                    else if (currentPhaseEvent == 2)
-                    {
-                        currentAction.SetActionDuration(0.75f);
-                        animator.SetTrigger("StartFire");
-                    }
-                    else if (currentPhaseEvent == 3)
-                    {
-                        currentAction.SetActionDuration(0.5f);
-                    }
-                    else if (currentPhaseEvent == 4)
-                    {
-                        currentAction.SetActionDuration(1.25f);
-                        animator.SetTrigger("StartJump");
-                    }
-                    else if (currentPhaseEvent == 5)
-                    {
-                        currentAction.SetActionDuration(0.5f);
-                    }
-                    else if (currentPhaseEvent == 6)
-                    {
-                        currentAction.SetActionDuration(1.25f);
-                        animator.SetTrigger("StartJump");
-                    }
-                    else if (currentPhaseEvent == 7)
-                    {
-                        currentAction.SetActionDuration(0.5f);
-                    }
-                    else if (currentPhaseEvent == 8)
-                    {
-                        currentAction.SetActionDuration(1.25f);
-                        animator.SetTrigger("StartJump");
-                    }
+                    currentTarget = arenaMarkers[5];
+                    Debug.Log("JumpTo Right Platform");
                 }
-                if (currentHealth <= 0)
+            }
+            else if (currentPhaseEvent == 4)
+            {
+                currentTarget = arenaMarkers[3];
+                Debug.Log("JumpTo Top Center");
+            }
+        }
+        else if (state == SteamRexState.Phase3)
+        {
+            if (currentPhaseEvent == 2)
+            {
+                if (Mathf.Abs(arenaMarkers[4].x - this.gameObject.transform.position.x) > Mathf.Abs(arenaMarkers[5].x - this.gameObject.transform.position.x))
                 {
-                    state = SteamRexState.Dead;
-                    animator.SetInteger("Phase", 4);
-                    StopAllCoroutines();
-                    currentAction = null;
+                    currentTarget = arenaMarkers[4];
+                    Debug.Log("JumpTo Left Platform");
                 }
-                break;
-            case SteamRexState.Dead:
-                Destroy(this.gameObject);
-                break;
+                else
+                {
+                    currentTarget = arenaMarkers[5];
+                    Debug.Log("JumpTo Right Platform");
+                }
+            }
+            else if (currentPhaseEvent == 5)
+            {
+                currentTarget = arenaMarkers[3];
+                Debug.Log("JumpTo Top Center");
+            }
         }
-
-        if (currentAction == null)
+        string animationVariable = "IsJumpingPhase2";
+        if (state == SteamRexState.Phase3)
         {
-            return 1.0f;
+            animationVariable = "IsJumpingPhase3";
         }
-        return currentAction.Duration;
+        currentCoroutine = ConvertActionTo<Move>(currentAction).JumpTo<Vector2>(currentTarget, new System.Tuple<Animator, string>(animator, animationVariable));
+        TurnTowards(currentTarget);
+        StartCoroutine(currentCoroutine);
     }
 
-    public void MeleeAttack()
+    private void Slam()
     {
+        Debug.Log("Slam");
+        currentAction = actions[0];
+        currentAction.SetDelayTime(0.1f);
+        currentCoroutine = ConvertActionTo<Move>(currentAction).MoveTo<Vector2>(arenaMarkers[0], moveSettings[4]);
+        TurnTowards(arenaMarkers[0]);
+        StartCoroutine(currentCoroutine);
+    }
+
+    private void Shockwave()
+    {
+        Debug.Log("Shockwave");
         currentAction = actions[1];
-        //check location, lifetime, and hitbox size
-        try
-        {
-            projectiles.Add(ConvertActionTo<MeleeAttack>(currentAction).AttackLocation(this.transform.GetChild(0).transform.position, meleeSettings[0]));
-        }
-        catch (TypeAccessException)
-        {
-            Debug.Log($"Could not run {currentAction} as a MeleeAttack action in MeleeAttack()");
-        }
+        currentAction.SetDelayTime(1.0f);
+        ConvertActionTo<FireProjectiles>(currentAction).SetProjectile(projectilePrefabs[1]);
+        ConvertActionTo<FireProjectiles>(currentAction).EmitCircle(projectileSettings[3], 0, 2);
     }
 
-    /// <summary>
-    /// Long Charge
-    /// </summary>
-    public void Phase1Charge()
+    private void ChargeInto()
     {
+        
         currentAction = actions[0];
+        currentAction.SetDelayTime(1.0f);
         if (player != null)
         {
-            if (player.transform.position.x <= this.transform.position.x)
-            {
-                currentLocationTarget = arenaMarks[0];
-                TurnLeft();
-            }
-            else
-            {
-                currentLocationTarget = arenaMarks[1];
-                TurnRight();
-            }
+            currentCoroutine = ConvertActionTo<Move>(currentAction).ChargeTo<GameObject>(player, moveSettings[3], new System.Tuple<Animator, string>(animator, "IsWalkingPhase3"));
+            TurnTowards(player.transform.position);
+            Debug.Log("ChargeInto Center");
         }
         else
         {
-            int i = UnityEngine.Random.Range(0, 2);
-            currentLocationTarget = arenaMarks[i];
-            if (i == 0)
-            {
-                TurnLeft();
-            }
-            else
-            {
-                TurnRight();
-            }
+            currentTarget = arenaMarkers[0];
+            currentCoroutine = ConvertActionTo<Move>(currentAction).ChargeTo<Vector2>(currentTarget, moveSettings[3], new System.Tuple<Animator, string>(animator, "IsWalkingPhase3"));
+            TurnTowards(currentTarget);
+            Debug.Log("ChargeInto Player");
         }
-        try
-        {
-            //there either should be something to tell it to trigger after the charge or have a charging animation to use
-            StartCoroutine(ConvertActionTo<Move>(currentAction).TimedCharge<Vector2>(0.75f, currentLocationTarget, currentAction.Duration));
-            animator.SetTrigger("StartWalk");
-            animator.SetBool("IsWalking", true);
-        }
-        catch (TypeAccessException)
-        {
-            Debug.Log($"Could not run {currentAction} as a Move action in Phase1Charge()");
-        }
-    }
-
-    /// <summary>
-    /// Jump to Center
-    /// </summary>
-    public void Phase1Jump()
-    {
-        currentAction = actions[0];
-        currentLocationTarget = arenaMarks[2];
-        if (currentLocationTarget.x < this.transform.position.x)
-        {
-            TurnLeft();
-        }
-        else
-        {
-            TurnRight();
-        }
-        try
-        {
-            StartCoroutine(ConvertActionTo<Move>(currentAction).JumpTo<Vector2>(currentLocationTarget));
-        }
-        catch (TypeAccessException)
-        {
-            Debug.Log($"Could not run {currentAction} as a Move action in Phase1Jump()");
-        }
-    }
-
-    /// <summary>
-    /// Fire fireball towards player
-    /// </summary>
-    public void Phase1Fireball()
-    {
-        currentAction = actions[2];
-        if (player != null)
-        {
-            currentLocationTarget = (Vector2)(player.transform.position - this.transform.GetChild(0).transform.position).normalized;
-        }
-        else
-        {
-            currentLocationTarget = (Vector2)(Vector3.zero - this.transform.position).normalized;
-        }
-        if (currentLocationTarget.x < this.transform.position.x)
-        {
-            TurnLeft();
-        }
-        else
-        {
-            TurnRight();
-        }
-        try
-        {
-            projectiles.Add(ConvertActionTo<FireProjectiles>(currentAction).EmitProjectile(projectileSettings[0], currentLocationTarget));
-        }
-        catch (TypeAccessException)
-        {
-            Debug.Log($"Could not run {currentAction} as a FireProjectiles action in Phase1Fireball()");
-        }
-    }
-
-
-    /// <summary>
-    /// Shorter Charge
-    /// </summary>
-    public void Phase2Charge()
-    {
-        currentAction = actions[0];
-        if (player != null)
-        {
-            if (player.transform.position.x <= this.transform.position.x)
-            {
-                currentLocationTarget = arenaMarks[0];
-                TurnLeft();
-            }
-            else
-            {
-                currentLocationTarget = arenaMarks[1];
-                TurnRight();
-            }
-        }
-        else
-        {
-            int i = UnityEngine.Random.Range(0, 2);
-            currentLocationTarget = arenaMarks[i];
-            if (i == 0)
-            {
-                TurnLeft();
-            }
-            else
-            {
-                TurnRight();
-            }
-        }
-        try
-        {
-            //there either should be something to tell it to trigger after the charge or have a charging animation to use
-            StartCoroutine(ConvertActionTo<Move>(currentAction).TimedCharge<Vector2>(0.65f, currentLocationTarget, currentAction.Duration));
-            animator.SetTrigger("StartWalk");
-            animator.SetBool("IsWalking", true);
-        }
-        catch (TypeAccessException)
-        {
-            Debug.Log($"Could not run {currentAction} as a Move action in Phase2Charge()");
-        }
-    }
-
-    /// <summary>
-    /// Jump to the player, then center
-    /// </summary>
-    public void Phase2Jump()
-    {
-        currentAction = actions[0];
-        if (currentPhaseEvent == 5 )
-        {
-            currentLocationTarget = player.transform.position;
-        }
-        else
-        {
-            currentLocationTarget = arenaMarks[2];
-        }
-        if (currentLocationTarget.x < this.transform.position.x)
-        {
-            TurnLeft();
-        }
-        else
-        {
-            TurnRight();
-        }
-        try
-        {
-            StartCoroutine(ConvertActionTo<Move>(currentAction).JumpTo<Vector2>(currentLocationTarget));
-        }
-        catch (TypeAccessException)
-        {
-            Debug.Log($"Could not run {currentAction} as a Move action in Phase2Jump()");
-        }
-    }
-
-    /// <summary>
-    /// Fire wide cone towards player
-    /// </summary>
-    public void Phase2Fireball()
-    {
-        currentAction = actions[2];
-        if (player != null)
-        {
-            currentLocationTarget = (Vector2)(player.transform.position - this.transform.GetChild(0).transform.position).normalized;
-        }
-        else
-        {
-            currentLocationTarget = (Vector2)(Vector3.zero - this.transform.position).normalized;
-        }
-        if (currentLocationTarget.x < this.transform.position.x)
-        {
-            TurnLeft();
-        }
-        else
-        {
-            TurnRight();
-        }
-        try
-        {
-            projectiles.AddRange(ConvertActionTo<FireProjectiles>(currentAction).EmitArc(90, projectileSettings[0], currentLocationTarget));
-        }
-        catch (TypeAccessException)
-        {
-            Debug.Log($"Could not run {currentAction} as a FireProjectiles action in Phase2Fireball()");
-        }
-    }
-
-    /// <summary>
-    /// Short Charge
-    /// </summary>
-    public void Phase3Charge()
-    {
-        currentAction = actions[0];
-        if (player != null)
-        {
-            if (player.transform.position.x <= this.transform.position.x)
-            {
-                currentLocationTarget = arenaMarks[0];
-                TurnLeft();
-            }
-            else
-            {
-                currentLocationTarget = arenaMarks[1];
-                TurnRight();
-            }
-        }
-        else
-        {
-            int i = UnityEngine.Random.Range(0, 2);
-            currentLocationTarget = arenaMarks[i];
-            if (i == 0)
-            {
-                TurnLeft();
-            }
-            else
-            {
-                TurnRight();
-            }
-        }
-        try
-        {
-            //there either should be something to tell it to trigger after the charge or have a charging animation to use
-            StartCoroutine(ConvertActionTo<Move>(currentAction).TimedCharge<Vector2>(0.5f, currentLocationTarget, currentAction.Duration));
-            animator.SetTrigger("StartWalk");
-            animator.SetBool("IsWalking", true);
-        }
-        catch (TypeAccessException)
-        {
-            Debug.Log($"Could not run {currentAction} as a Move action in Phase3Charge()");
-        }
-    }
-
-    /// <summary>
-    /// Jump to player twice, jump to center
-    /// </summary>
-    public void Phase3Jump()
-    {
-        currentAction = actions[0];
-        //it doesn't trigger fast enough :tear:
-        if (currentPhaseEvent == 5 || currentPhaseEvent == 7)
-        {
-            currentLocationTarget = player.transform.position;
-        }
-        else
-        {
-            currentLocationTarget = arenaMarks[2];
-        }
-        if (currentLocationTarget.x < this.transform.position.x)
-        {
-            TurnLeft();
-        }
-        else
-        {
-            TurnRight();
-        }
-        try
-        {
-            StartCoroutine(ConvertActionTo<Move>(currentAction).JumpTo<Vector2>(currentLocationTarget));
-        }
-        catch (TypeAccessException)
-        {
-            Debug.Log($"Could not run {currentAction} as a Move action in Phase3Jump()");
-        }
-    }
-
-    /// <summary>
-    /// Fire wide cone with higher proj density towards player
-    /// </summary>
-    public void Phase3Fireball()
-    {
-        currentAction = actions[2];
-        if (player != null)
-        {
-            currentLocationTarget = (Vector2)(player.transform.position - this.transform.GetChild(0).transform.position).normalized;
-        }
-        else
-        {
-            currentLocationTarget = (Vector2)(Vector3.zero - this.transform.position).normalized;
-        }
-        if (currentLocationTarget.x < this.transform.position.x)
-        {
-            TurnLeft();
-        }
-        else
-        {
-            TurnRight();
-        }
-        try
-        {
-            projectiles.AddRange(ConvertActionTo<FireProjectiles>(currentAction).EmitArc(120, projectileSettings[0], currentLocationTarget));
-        }
-        catch (TypeAccessException)
-        {
-            Debug.Log($"Could not run {currentAction} as a FireProjectiles action in Phase3Fireball()");
-        }
+        StartCoroutine(currentCoroutine);
     }
 }

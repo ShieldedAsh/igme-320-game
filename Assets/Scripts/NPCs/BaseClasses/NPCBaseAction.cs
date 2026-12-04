@@ -26,6 +26,8 @@ public abstract class NPCBaseAction
             return;
         }
         actionDuration = _value;
+        parent.GetComponent<NPCBaseBehavior>().OverwriteActionCooldown(actionDuration);
+        //Debug.Log("Current Action Duration: " + actionDuration);
     }
 
     public void SetDelayTime(float _value)

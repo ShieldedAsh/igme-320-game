@@ -99,8 +99,8 @@ public abstract class NPCBaseBehavior : MonoBehaviour
         }
         if (CanAct())
         {
-            timeTillAction = Act();
             IncrementEventCounter();
+            timeTillAction = Act();
         }
     }
 

@@ -146,7 +146,7 @@ public class SpewerMiniBossBehavior : NPCBaseBehavior
     private void Crawl()
     {
         currentAction = actions[1];
-        if (currentPhaseEvent == 1)
+        if (currentPhaseEvent == 0)
         {
             currentAction.SetDelayTime(0.1f);
         }
@@ -172,12 +172,12 @@ public class SpewerMiniBossBehavior : NPCBaseBehavior
         if ((currentMarkerIndex % 2 == 0 && currentPhaseEvent == 1) || (currentMarkerIndex % 2 == 1 && currentPhaseEvent == 2))
         {
             targetLocation = new Vector3(this.transform.position.x, arenaMarkers[currentMarkerIndex].y);
-            currentCoroutine = ConvertActionTo<Move>(currentAction).UntimedMove<Vector2>(targetLocation);
+            currentCoroutine = ConvertActionTo<Move>(currentAction).MoveTo<Vector2>(targetLocation);
         }
         else
         {
             targetLocation = new Vector3(arenaMarkers[currentMarkerIndex].x, this.transform.position.y);
-            currentCoroutine = ConvertActionTo<Move>(currentAction).UntimedMove<Vector2>(targetLocation);
+            currentCoroutine = ConvertActionTo<Move>(currentAction).MoveTo<Vector2>(targetLocation);
         }
         StartCoroutine(currentCoroutine);
     }

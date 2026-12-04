@@ -116,7 +116,7 @@ public class JumperMiniBossBehavior : NPCBaseBehavior
                 animator.SetTrigger("StartSlam");
             }
             currentAction.SetDelayTime(0.0f);
-            currentCoroutine = ConvertActionTo<Move>(currentAction).TimedMove<Vector2>(arenaMarkers[1], moveSettings[1]);
+            currentCoroutine = ConvertActionTo<Move>(currentAction).MoveTo<Vector2>(arenaMarkers[1], moveSettings[1]);
             StartCoroutine(currentCoroutine);
         }
         if (currentPhaseEvent == 3)
