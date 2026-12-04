@@ -184,9 +184,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerAttack
   attackHitbox: {fileID: 8153167537513750294, guid: c61ae573e1caa3f44ab78a283fcc4cb6, type: 3}
+  attackRangeVisualizer: {fileID: 6963207284263869712, guid: 30e190ca485f9ae40a1d1ccae7fe02a4, type: 3}
   attackDuration: 0.15
-  attackOffset: 1
+  attackOffset: 2.3
   animator: {fileID: -8862294575905025243}
+  attackCooldown: 0.25
   baseDamage: 2
 --- !u!114 &109830746946145905
 MonoBehaviour:
@@ -222,6 +224,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c6f6a7b123d4809959bcf30fa8e6e727, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerAugments
+  allAugments: []
 --- !u!95 &-8862294575905025243
 Animator:
   serializedVersion: 7

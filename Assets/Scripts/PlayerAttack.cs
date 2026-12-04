@@ -1,3 +1,4 @@
+using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -5,9 +6,12 @@ using UnityEngine.InputSystem;
 public class PlayerAttack : MonoBehaviour
 {
     private InputAction attackAction;
+    private Vector3 mousePosition;
 
     [SerializeField]
     private GameObject attackHitbox;
+    public GameObject attackRangeVisualizer;
+    private GameObject spawnedAttackRangeVisualizer;
 
     [SerializeField]
     private float attackDuration = 0.15f;
@@ -32,10 +36,17 @@ public class PlayerAttack : MonoBehaviour
         attackAction = InputSystem.actions.FindAction("Attack");
         augments = GetComponent<PlayerAugments>();
         animator = GetComponent<Animator>();
+        spawnedAttackRangeVisualizer = Instantiate(attackRangeVisualizer);
     }
 
     void Update()
     {
+        mousePosition = Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue());
+
+        mousePosition.z = transform.position.z;
+
+        spawnedAttackRangeVisualizer.transform.position = transform.position + (mousePosition - transform.position).normalized * attackOffset;
+
         if (attackCooldown <= 0.25f)
         {
             attackCooldown += Time.deltaTime;
@@ -58,9 +69,6 @@ public class PlayerAttack : MonoBehaviour
 
     void Attack()
     {
-        Vector3 mousePosition = Camera.main.ScreenToWorldPoint(Mouse.current.position.ReadValue());
-
-        mousePosition.z = transform.position.z;
 
         // Direction from player toward mouse
         Vector3 direction = (mousePosition - transform.position).normalized;
